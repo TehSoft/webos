@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TehOS WE</title>
+    <link rel="stylesheet" type="text/css" href="styles/main.css">
+</head>
+
+<body>
+
+    <div class="toast-msg" id="toastMsg"></div>
+
+    <div class="main-stage" id="mainStage">
+        <div class="desktop-layer" id="desktopLayer">
+            <div class="desktop-icons-grid">
+                <div class="desktop-icon" onclick="activatePanel('myComputer')">
+                    <div class="desktop-icon-box">💻</div>
+                    <div class="desktop-icon-name">Sajátgép</div>
+                </div>
+                <div class="desktop-icon" onclick="activatePanel('notepad')">
+                    <div class="desktop-icon-box">📝</div>
+                    <div class="desktop-icon-name">Jegyzettömb</div>
+                </div>
+                <div class="desktop-icon" onclick="openEmbed('Google', 'https://www.google.com/webhp?igu=1')">
+                    <div class="desktop-icon-box">🔍</div>
+                    <div class="desktop-icon-name">Google</div>
+                </div>
+                <div class="desktop-icon"
+                    onclick="openEmbed('Térkép - Budapest', 'https://www.openstreetmap.org/export/embed.html?bbox=19.015%2C47.482%2C19.078%2C47.518&layer=mapnik')">
+                    <div class="desktop-icon-box">🗺️</div>
+                    <div class="desktop-icon-name">Térkép</div>
+                </div>
+                <div class="desktop-icon" onclick="openSnakePanel()">
+                    <div class="desktop-icon-box">🐍</div>
+                    <div class="desktop-icon-name">Kígyó</div>
+                </div>
+                <div class="desktop-icon" onclick="activatePanel('focus')">
+                    <div class="desktop-icon-box">⏱️</div>
+                    <div class="desktop-icon-name">Fókusz időzítő</div>
+                </div>
+                <div class="desktop-icon" onclick="activatePanel('music')">
+                    <div class="desktop-icon-box">🎵</div>
+                    <div class="desktop-icon-name">Zenelejátszó</div>
+                </div>
+                <div class="desktop-icon" onclick="showToast('A Lomtár jelenleg üres.')">
+                    <div class="desktop-icon-box">🗑️</div>
+                    <div class="desktop-icon-name">Lomtár</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="desktop-clock" id="desktopClock">
+            <div class="ambient-time" id="ambientTime">12:00</div>
+            <div class="ambient-date" id="ambientDate">2026. december 22.</div>
+        </div>
+
+        <div class="content-panel" id="panel-myComputer">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">💻 Sajátgép</h2>
+                    <span class="panel-badge">Rendszer</span>
+                </div>
+            </div>
+            <div class="drive-grid">
+                <div class="drive-card" onclick="showToast('Helyi lemez (C:) - Szabad terület: 42,5 GB')">
+                    <span style="font-size: 34px;">💽</span>
+                    <div>
+                        <div style="font-weight: 600; font-size: 14px;">Helyi lemez (C:)</div>
+                        <div style="font-size: 12px; color: #A0A0AB; margin-top: 2px;">42,5 GB szabad / 80,0 GB</div>
+                        <div class="storage-bar">
+                            <div class="storage-fill" style="width: 47%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="drive-card" onclick="showToast('Helyezzen be egy lemezt a meghajtóba!')">
+                    <span style="font-size: 34px;">💿</span>
+                    <div>
+                        <div style="font-weight: 600; font-size: 14px;">DVD-meghajtó (D:)</div>
+                        <div style="font-size: 12px; color: #A0A0AB; margin-top: 2px;">Üres meghajtó</div>
+                        <div class="storage-bar">
+                            <div class="storage-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-panel" id="panel-notepad">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">📝 Jegyzettömb</h2>
+                    <span class="panel-badge">Automatikus mentés</span>
+                </div>
+            </div>
+            <textarea class="clean-textarea" id="notepadArea" placeholder="Írj ide bármit..."></textarea>
+        </div>
+
+        <div class="content-panel" id="panel-snake">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">🐍 Neon Snake</h2>
+                    <span class="panel-badge">Pontszám: <span id="snakeScore">0</span></span>
+                </div>
+                <button class="embed-action-btn" onclick="resetSnake()">Újrakezdés</button>
+            </div>
+            <div class="snake-stage">
+                <canvas class="game-canvas" id="snakeCanvas" width="420" height="420"></canvas>
+                <div style="font-size: 12px; color: #8E8E9A;">Irányítás: Nyílbillentyűk vagy WASD</div>
+            </div>
+        </div>
+
+
+        <div class="content-panel" id="panel-focus">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">⏱️ Fókusz időzítő</h2>
+                    <span class="panel-badge">Pomodoro</span>
+                </div>
+            </div>
+            <div class="focus-layout">
+                <div class="focus-main">
+                    <div class="focus-eyebrow">Lépésről lépésre, nyugodtan</div>
+                    <div class="focus-ring" id="focusRing">
+                        <svg viewBox="0 0 200 200" aria-hidden="true">
+                            <circle class="focus-ring-track" cx="100" cy="100" r="90"></circle>
+                            <circle class="focus-ring-progress" id="focusRingProgress" cx="100" cy="100" r="90">
+                            </circle>
+                        </svg>
+                        <div class="focus-time-wrap">
+                            <div class="focus-time" id="focusTime">25:00</div>
+                            <div class="focus-state" id="focusState">Készen állsz?</div>
+                        </div>
+                    </div>
+                    <div class="focus-modes">
+                        <button class="focus-mode-btn active" data-mode="focus" onclick="setFocusMode('focus')">Fókusz ·
+                            25 perc</button>
+                        <button class="focus-mode-btn" data-mode="break" onclick="setFocusMode('break')">Pihenő · 5
+                            perc</button>
+                    </div>
+                    <div class="focus-actions">
+                        <button class="focus-primary" id="focusStartBtn" onclick="startFocusTimer()">▶ Indítás</button>
+                        <button class="focus-secondary" onclick="resetFocusTimer()">↺ Újrakezdés</button>
+                    </div>
+                </div>
+                <aside class="focus-side-card">
+                    <h3>A saját ritmusod.</h3>
+                    <p>Válassz egyetlen feladatot, tedd félre a zavaró dolgokat, és haladj a saját tempódban. A rövid
+                        szünet segít frissen tartani a figyelmed.</p>
+                    <div class="focus-stat">
+                        <strong id="focusSessions">0</strong>
+                        <span>befejezett fókuszkör</span>
+                    </div>
+                    <div class="focus-tip">✦ Apró tipp: a következő 25 percben csak egy dologra figyelj.</div>
+                </aside>
+            </div>
+        </div>
+
+        <div class="content-panel" id="panel-embed">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title" id="embedTitle">🔍 Google</h2>
+                    <span class="panel-badge">Web</span>
+                </div>
+                <div class="embed-toolbar">
+                    <input type="text" class="embed-url-input" id="embedUrlInput"
+                        value="https://www.google.com/webhp?igu=1" placeholder="https://..."
+                        onkeydown="if(event.key==='Enter') loadCustomEmbedUrl()">
+                    <button class="embed-action-btn" onclick="loadCustomEmbedUrl()">Megnyitás</button>
+                </div>
+            </div>
+            <div class="embed-frame-wrapper">
+                <iframe class="embed-iframe" id="embedFrame" src="https://www.google.com/webhp?igu=1"
+                    allowfullscreen></iframe>
+            </div>
+        </div>
+
+        <div class="content-panel" id="panel-music">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">🎵 Zenelejátszó</h2>
+                    <span class="panel-badge" id="musicBadge">Saját fájl</span>
+                </div>
+                <button class="embed-action-btn" type="button"
+                    onclick="document.getElementById('musicFileInput').click()">📂 Zene betöltése</button>
+                <input type="file" id="musicFileInput" accept="audio/*" style="display: none;"
+                    onchange="loadUserMusic(event)">
+            </div>
+            <div class="music-player" id="musicPlayer">
+                <div class="music-disc-wrap">
+                    <div class="music-disc">
+                        <div class="music-disc-center">♫</div>
+                    </div>
+                </div>
+                <div class="music-track-info">
+                    <div class="music-track-title" id="musicTrackTitle">Nincs betöltve zene</div>
+                    <div class="music-track-subtitle" id="musicStatus">Válassz egy hangfájlt a gépedről</div>
+                </div>
+                <div class="music-timeline">
+                    <span class="music-time" id="musicCurrentTime">0:00</span>
+                    <input class="music-range" id="musicProgress" type="range" min="0" max="1000" value="0"
+                        aria-label="Lejátszási pozíció" oninput="seekMusic(this.value)">
+                    <span class="music-time" id="musicDuration">0:00</span>
+                </div>
+                <div class="music-actions">
+                    <button class="music-action-btn" type="button" title="Lejátszás elejéről"
+                        onclick="stopMusic()">↺</button>
+                    <button class="music-action-btn primary" id="musicPlayBtn" type="button" title="Lejátszás"
+                        onclick="toggleMusicPlayback()">▶</button>
+                    <button class="music-action-btn" type="button" title="Némítás"
+                        onclick="toggleMusicMute()">♪</button>
+                </div>
+                <label class="music-volume">
+                    <span>Hangerő</span>
+                    <input class="music-range" id="musicVolume" type="range" min="0" max="100" value="72"
+                        aria-label="Hangerő" oninput="setMusicVolume(this.value)">
+                </label>
+                <audio id="musicAudio" preload="metadata"></audio>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="fullscreen-start" id="fullscreenStart">
+        <div class="fs-top-bar">
+            <div class="fs-search-wrap">
+                <input type="text" class="fs-search-input" id="fsSearch"
+                    placeholder="Keresés a rendszerben vagy a Google-on (Enter)..." oninput="filterFsApps()"
+                    onkeydown="handleFsSearchEnter(event)">
+            </div>
+        </div>
+
+        <div class="fs-main-columns">
+            <div class="fs-left-col">
+                <div>
+                    <div class="fs-category-title">Rendszer & Alkalmazások</div>
+                    <div class="fs-app-grid">
+                        <div class="fs-app-card" data-search="asztal kezdőlap ikonok"
+                            onclick="clearPanels(); closeStartMenu();">
+                            <span class="fs-app-icon">🖥️</span>
+                            <span class="fs-app-name">Asztal</span>
+                            <span class="fs-app-sub">Főképernyő</span>
+                        </div>
+                        <div class="fs-app-card" data-search="sajátgép rendszer meghajtók"
+                            onclick="activatePanel('myComputer'); closeStartMenu();">
+                            <span class="fs-app-icon">💻</span>
+                            <span class="fs-app-name">Sajátgép</span>
+                            <span class="fs-app-sub">Meghajtók</span>
+                        </div>
+                        <div class="fs-app-card" data-search="jegyzettömb szöveg írás"
+                            onclick="activatePanel('notepad'); closeStartMenu();">
+                            <span class="fs-app-icon">📝</span>
+                            <span class="fs-app-name">Jegyzettömb</span>
+                            <span class="fs-app-sub">Szövegszerkesztő</span>
+                        </div>
+                        <div class="fs-app-card" data-search="kígyó snake játék"
+                            onclick="openSnakePanel(); closeStartMenu();">
+                            <span class="fs-app-icon">🐍</span>
+                            <span class="fs-app-name">Kígyó</span>
+                            <span class="fs-app-sub">Játék</span>
+                        </div>
+                        <div class="fs-app-card" data-search="fókusz időzítő pomodoro tanulás munka szünet"
+                            onclick="activatePanel('focus'); closeStartMenu();">
+                            <span class="fs-app-icon">⏱️</span>
+                            <span class="fs-app-name">Fókusz időzítő</span>
+                            <span class="fs-app-sub">25 perc figyelem</span>
+                        </div>
+                        <div class="fs-app-card" data-search="zene lejátszó mp3 zene.mp3"
+                            onclick="activatePanel('music'); closeStartMenu();">
+                            <span class="fs-app-icon">🎵</span>
+                            <span class="fs-app-name">Zenelejátszó</span>
+                            <span class="fs-app-sub">zene.mp3</span>
+                        </div>
+                        <div class="fs-app-card" data-search="téma szín váltás"
+                            onclick="toggleThemeHue(); closeStartMenu();">
+                            <span class="fs-app-icon">🎨</span>
+                            <span class="fs-app-name">Témaváltó</span>
+                            <span class="fs-app-sub">Piros / Mátrix</span>
+                        </div>
+                        <div class="fs-app-card" data-search="lomtár törlés"
+                            onclick="showToast('A Lomtár jelenleg üres.'); closeStartMenu();">
+                            <span class="fs-app-icon">🗑️</span>
+                            <span class="fs-app-name">Lomtár</span>
+                            <span class="fs-app-sub">Üres</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="fs-category-title">Beágyazott weboldalak</div>
+                    <div class="fs-app-grid">
+                        <div class="fs-app-card" data-search="google kereső weboldal"
+                            onclick="openEmbed('Google', 'https://www.google.com/webhp?igu=1'); closeStartMenu();">
+                            <span class="fs-app-icon">🔍</span>
+                            <span class="fs-app-name">Google</span>
+                            <span class="fs-app-sub">google.com</span>
+                        </div>
+                        <div class="fs-app-card" data-search="openstreetmap térkép budapest"
+                            onclick="openEmbed('Térkép - Budapest', 'https://www.openstreetmap.org/export/embed.html?bbox=19.015%2C47.482%2C19.078%2C47.518&layer=mapnik'); closeStartMenu();">
+                            <span class="fs-app-icon">🗺️</span>
+                            <span class="fs-app-name">Térkép</span>
+                            <span class="fs-app-sub">Budapest</span>
+                        </div>
+                        <div class="fs-app-card" data-search="wikipedia enciklopédia"
+                            onclick="openEmbed('Wikipedia', 'https://hu.wikipedia.org'); closeStartMenu();">
+                            <span class="fs-app-icon">📚</span>
+                            <span class="fs-app-name">Wikipedia</span>
+                            <span class="fs-app-sub">Enciklopédia</span>
+                        </div>
+                        <div class="fs-app-card" data-search="archívum archive internet"
+                            onclick="openEmbed('Internet Archive', 'https://archive.org'); closeStartMenu();">
+                            <span class="fs-app-icon">🏛️</span>
+                            <span class="fs-app-name">Archive.org</span>
+                            <span class="fs-app-sub">Archívum</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fs-right-col">
+                <div class="fs-side-panel">
+                    <div class="fs-category-title" style="margin-bottom: 4px;">Rendszerállapot</div>
+                    <div class="fs-status-row">
+                        <span>Hálózat</span>
+                        <span style="color: #FF8A80; font-weight: 600;">Online</span>
+                    </div>
+                    <div class="fs-status-row">
+                        <span>Tárhely (C:)</span>
+                        <span>42,5 GB szabad</span>
+                    </div>
+                    <div class="fs-status-row">
+                        <span>Környezet</span>
+                        <span>TehOS Web Edition</span>
+                    </div>
+                </div>
+
+                <div class="fs-side-panel">
+                    <div class="fs-category-title" style="margin-bottom: 4px;">Gyorsjegyzet</div>
+                    <textarea class="fs-quick-note" id="fsQuickNote"
+                        placeholder="Írj ide gyors emlékeztetőt..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="fs-bottom-bar">
+            <div class="user-pill">
+                <div class="user-dot">🐶</div>
+                <span>Felhasználó</span>
+            </div>
+            <div class="power-actions">
+                <button class="power-btn" onclick="toggleFullscreen(); closeStartMenu();">⛶ Teljes képernyő</button>
+                <button class="power-btn" onclick="showToast('Kijelentkezés...'); closeStartMenu();">🔑
+                    Kijelentkezés</button>
+                <button class="power-btn" onclick="showToast('Kikapcsolás...'); closeStartMenu();">⏻
+                    Kikapcsolás</button>
+            </div>
+        </div>
+    </div>
+
+    <aside class="right-taskbar">
+        <div class="top-controls">
+            <div class="top-controls-buttons" id="windowControls">
+                <button class="xp-ctrl-btn btn-min" title="Kis méret" aria-label="Ablak kis méretre"
+                    onclick="minimizePanel()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 17h14"></path>
+                    </svg>
+                </button>
+                <button class="xp-ctrl-btn btn-max" id="maximizeWindowBtn" title="Maximalizálás"
+                    aria-label="Ablak maximalizálása" onclick="toggleMaximize()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="5.5" y="5.5" width="13" height="13" rx="1.8"></rect>
+                    </svg>
+                </button>
+                <button class="xp-ctrl-btn btn-close" title="Bezárás" aria-label="Ablak bezárása"
+                    onclick="closeActivePanel()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m7 7 10 10M17 7 7 17"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="running-windows" id="runningWindows" aria-label="Megnyitott ablakok"></div>
+
+        <div class="bottom-dock">
+            <div class="tray-section">
+                <div class="small-icons-row">
+                    <span class="small-icon" title="Hangjelzés" onclick="playRetroChime()">🔊</span>
+                    <span class="small-icon" title="Hálózat"
+                        onclick="showToast('Helyi kapcsolat: Csatlakoztatva')">🖧</span>
+                    <span class="small-icon" title="Téma váltás" onclick="toggleThemeHue()">🛡️</span>
+                </div>
+            </div>
+
+            <button class="start-btn" id="startBtn" title="Start" onclick="toggleStartMenu()">
+                <div class="start-orb">
+                    <span class="orb-tile"></span>
+                    <span class="orb-tile"></span>
+                    <span class="orb-tile"></span>
+                    <span class="orb-tile"></span>
+                </div>
+            </button>
+        </div>
+    </aside>
+    <script src="scripts/core.js" defer></script>
+    <script src="scripts/apps/focus.js" defer></script>
+    <script src="scripts/apps/music.js" defer></script>
+    <script src="scripts/apps/snake.js" defer></script>
+</body>
+
+</html>

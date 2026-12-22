@@ -1,0 +1,16 @@
+.snake-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.game-canvas {
+    background: rgba(12, 12, 16, 0.85);
+    border: 1px solid rgba(255, 23, 68, 0.35);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(255, 23, 68, 0.15);
+    cursor: pointer;
+}
