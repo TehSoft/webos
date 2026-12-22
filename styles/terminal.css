@@ -1,0 +1,60 @@
+.terminal-window {
+    flex: 1;
+    height: 100%;
+    min-height: 340px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(6, 6, 10, 0.85);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #E4E4EC;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    cursor: text;
+}
+
+
+.terminal-output {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.25;
+}
+
+
+.terminal-line-cmd {
+    color: #FF8A80;
+    font-weight: 600;
+}
+
+.terminal-line-sys {
+    color: #A7A7B4;
+}
+
+.terminal-input-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.terminal-prompt {
+    color: #FF5252;
+    font-weight: 700;
+    user-select: none;
+}
+
+.terminal-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 13px;
+}

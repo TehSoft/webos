@@ -15,10 +15,16 @@
     <div class="main-stage" id="mainStage">
         <div class="desktop-layer" id="desktopLayer">
             <div class="desktop-icons-grid">
+
                 <div class="desktop-icon" onclick="activatePanel('myComputer')">
                     <div class="desktop-icon-box">💻</div>
                     <div class="desktop-icon-name">Sajátgép</div>
                 </div>
+                <div class="desktop-icon" onclick="openTerminal()">
+                    <div class="desktop-icon-box">⌨️</div>
+                    <div class="desktop-icon-name">Terminál</div>
+                </div>
+
                 <div class="desktop-icon" onclick="activatePanel('notepad')">
                     <div class="desktop-icon-box">📝</div>
                     <div class="desktop-icon-name">Jegyzettömb</div>
@@ -157,6 +163,24 @@
             </div>
         </div>
 
+        <div class="content-panel" id="panel-terminal">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">⌨️ TehOS Terminál</h2>
+                    <span class="panel-badge">bash · v1.0</span>
+                </div>
+                <button class="embed-action-btn" type="button" onclick="clearTerminal()">Törlés</button>
+            </div>
+            <div class="terminal-window" id="terminalWindow" onclick="document.getElementById('terminalInput').focus()">
+                <div class="terminal-output" id="terminalOutput"></div>
+                <div class="terminal-input-line">
+                    <span class="terminal-prompt">user@tehos:~$</span>
+                    <input type="text" class="terminal-input" id="terminalInput" autocomplete="off" spellcheck="false"
+                        placeholder="Írd be: help">
+                </div>
+            </div>
+        </div>
+
         <div class="content-panel" id="panel-embed">
             <div class="panel-header">
                 <div class="panel-title-group">
@@ -248,6 +272,13 @@
                             <span class="fs-app-name">Sajátgép</span>
                             <span class="fs-app-sub">Meghajtók</span>
                         </div>
+                        <div class="fs-app-card" data-search="terminál parancssor konzol cli bash"
+                            onclick="openTerminal(); closeStartMenu();">
+                            <span class="fs-app-icon">⌨️</span>
+                            <span class="fs-app-name">Terminál</span>
+                            <span class="fs-app-sub">Parancssor</span>
+                        </div>
+
                         <div class="fs-app-card" data-search="jegyzettömb szöveg írás"
                             onclick="activatePanel('notepad'); closeStartMenu();">
                             <span class="fs-app-icon">📝</span>
@@ -270,7 +301,7 @@
                             onclick="activatePanel('music'); closeStartMenu();">
                             <span class="fs-app-icon">🎵</span>
                             <span class="fs-app-name">Zenelejátszó</span>
-                            <span class="fs-app-sub">zene.mp3</span>
+                            <span class="fs-app-sub">Saját zene</span>
                         </div>
                         <div class="fs-app-card" data-search="téma szín váltás"
                             onclick="toggleThemeHue(); closeStartMenu();">
@@ -408,6 +439,7 @@
     <script src="scripts/apps/focus.js" defer></script>
     <script src="scripts/apps/music.js" defer></script>
     <script src="scripts/apps/snake.js" defer></script>
+    <script src="scripts/apps/terminal.js" defer></script>
 </body>
 
 </html>

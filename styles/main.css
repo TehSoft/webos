@@ -1,6 +1,7 @@
 @import url('focus.css');
 @import url('music.css');
 @import url('snake.css');
+@import url('terminal.css');
 
 * {
     box-sizing: border-box;
