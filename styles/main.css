@@ -1,7 +1,9 @@
 @import url(screensaver.css);
 @import url(tehscript.css);
+@import url('apps/calculator.css');
 @import url('apps/focus.css');
 @import url('apps/music.css');
+@import url('apps/paint.css');
 @import url('apps/snake.css');
 @import url('apps/terminal.css');
 
@@ -46,6 +48,10 @@ html {
 
 body.matrix-mode {
     filter: hue-rotate(115deg) saturate(1.4);
+}
+
+body.matrix-mode .embed-iframe {
+    filter: hue-rotate(-115deg) saturate(0.75);
 }
 
 .main-stage {

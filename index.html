@@ -8,7 +8,7 @@
     <link rel="stylesheet" type="text/css" href="styles/main.css">
 </head>
 
-<div class="system-overlay lock-screen" id="lockScreen">
+<div class="system-overlay lock-screen active" id="lockScreen">
     <div class="lock-card">
         <div class="lock-avatar">🐶</div>
         <div class="lock-user">Felhasználó</div>
@@ -16,6 +16,7 @@
         <button type="button" class="lock-unlock-btn" onclick="unlockSystem()">Belépés</button>
     </div>
 </div>
+
 
 <div class="system-overlay shutdown-screen" id="shutdownScreen">
     <div class="shutdown-msg">
@@ -94,6 +95,87 @@
             </div>
             <textarea class="clean-textarea" id="notepadArea" placeholder="Írj ide bármit..."></textarea>
         </div>
+
+        <div class="content-panel" id="panel-calculator">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">🧮 Számológép</h2>
+                    <span class="panel-badge">Standard</span>
+                </div>
+            </div>
+            <div class="calc-wrap">
+                <div class="calc-screen">
+                    <div class="calc-history" id="calcHistory"></div>
+                    <div class="calc-display" id="calcDisplay">0</div>
+                </div>
+                <div class="calc-grid">
+                    <button type="button" class="calc-btn op" onclick="calcClear()">C</button>
+                    <button type="button" class="calc-btn op" onclick="calcBackspace()">⌫</button>
+                    <button type="button" class="calc-btn op" onclick="calcInput('%')">%</button>
+                    <button type="button" class="calc-btn accent" onclick="calcInput('/')">÷</button>
+
+                    <button type="button" class="calc-btn" onclick="calcInput('7')">7</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('8')">8</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('9')">9</button>
+                    <button type="button" class="calc-btn accent" onclick="calcInput('*')">×</button>
+
+                    <button type="button" class="calc-btn" onclick="calcInput('4')">4</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('5')">5</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('6')">6</button>
+                    <button type="button" class="calc-btn accent" onclick="calcInput('-')">−</button>
+
+                    <button type="button" class="calc-btn" onclick="calcInput('1')">1</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('2')">2</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('3')">3</button>
+                    <button type="button" class="calc-btn accent" onclick="calcInput('+')">+</button>
+
+                    <button type="button" class="calc-btn span-2" onclick="calcInput('0')">0</button>
+                    <button type="button" class="calc-btn" onclick="calcInput('.')">.</button>
+                    <button type="button" class="calc-btn equal" onclick="calcEquals()">=</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-panel" id="panel-paint">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">🖌️ Neon Paint</h2>
+                    <span class="panel-badge">Rajzstúdió</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="embed-action-btn" type="button" onclick="clearPaintCanvas()">Törlés</button>
+                    <button class="embed-action-btn" type="button" onclick="savePaintCanvas()">💾 Mentés</button>
+                </div>
+            </div>
+
+            <div class="paint-layout">
+                <div class="paint-toolbar">
+                    <div class="paint-colors" id="paintColors">
+                        <button type="button" class="paint-swatch active" style="background: #FF1744;"
+                            onclick="setPaintColor('#FF1744', this)"></button>
+                        <button type="button" class="paint-swatch" style="background: #FFFFFF;"
+                            onclick="setPaintColor('#FFFFFF', this)"></button>
+                        <button type="button" class="paint-swatch" style="background: #00E5FF;"
+                            onclick="setPaintColor('#00E5FF', this)"></button>
+                        <button type="button" class="paint-swatch" style="background: #FFEA00;"
+                            onclick="setPaintColor('#FFEA00', this)"></button>
+                        <button type="button" class="paint-swatch" style="background: #D500F9;"
+                            onclick="setPaintColor('#D500F9', this)"></button>
+                        <button type="button" class="paint-swatch"
+                            style="background: #09090D; border-color: rgba(255,255,255,0.4);" title="Radír"
+                            onclick="setPaintColor('#09090D', this)">⌫</button>
+                    </div>
+                    <label class="paint-size-wrap">
+                        <span>Méret</span>
+                        <input type="range" id="paintBrushSize" min="2" max="28" value="5">
+                    </label>
+                </div>
+                <div class="paint-canvas-wrap">
+                    <canvas id="paintCanvas" class="paint-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
 
         <div class="content-panel" id="panel-snake">
             <div class="panel-header">
@@ -339,11 +421,18 @@
                             <span class="fs-app-sub">Saját zene</span>
                         </div>
 
-                        <div class="fs-app-card" data-search="téma szín váltás"
-                            onclick="toggleThemeHue(); closeStartMenu();">
-                            <span class="fs-app-icon">🎨</span>
-                            <span class="fs-app-name">Témaváltó</span>
-                            <span class="fs-app-sub">Piros / Mátrix</span>
+                        <div class="fs-app-card" data-search="számológép kalkulátor matek"
+                            onclick="activatePanel('calculator'); closeStartMenu();">
+                            <span class="fs-app-icon">🧮</span>
+                            <span class="fs-app-name">Számológép</span>
+                            <span class="fs-app-sub">Kalkulátor</span>
+                        </div>
+
+                        <div class="fs-app-card" data-search="rajz paint vászon rajzoló"
+                            onclick="openPaintPanel(); closeStartMenu();">
+                            <span class="fs-app-icon">🖌️</span>
+                            <span class="fs-app-name">Neon Paint</span>
+                            <span class="fs-app-sub">Rajzstúdió</span>
                         </div>
 
                         <div class="fs-app-card" data-search="lomtár törlés"
@@ -475,8 +564,10 @@
     <script src="scripts/core.js" defer></script>
     <script src="scripts/screensaver.js" defer></script>
     <script src="scripts/tehscript.js" defer></script>
+    <script src="scripts/apps/calculator.js" defer></script>
     <script src="scripts/apps/focus.js" defer></script>
     <script src="scripts/apps/music.js" defer></script>
+    <script src="scripts/apps/paint.js" defer></script>
     <script src="scripts/apps/snake.js" defer></script>
     <script src="scripts/apps/terminal.js" defer></script>
 </body>

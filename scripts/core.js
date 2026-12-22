@@ -84,8 +84,13 @@ const panelDetails = {
     snake: { icon: '🐍', title: 'Neon Snake' },
     focus: { icon: '⏱️', title: 'Fókusz időzítő' },
     embed: { icon: '🌐', title: 'Web' },
-    music: { icon: '🎵', title: 'Zenelejátszó' }
+    music: { icon: '🎵', title: 'Zenelejátszó' },
+    terminal: { icon: '⌨️', title: 'Terminál' },
+    tehscript: { icon: '⚡', title: 'TehScript IDE' },
+    calculator: { icon: '🧮', title: 'Számológép' },
+    paint: { icon: '🖌️', title: 'Neon Paint' }
 };
+
 
 function panelElement(name) {
     return document.getElementById('panel-' + name);
@@ -367,3 +372,10 @@ function shutdownSystem() {
     const shutEl = document.getElementById('shutdownScreen');
     if (shutEl) shutEl.classList.add('active');
 }
+
+document.addEventListener('keydown', (e) => {
+    const lockEl = document.getElementById('lockScreen');
+    if (e.key === 'Enter' && lockEl && lockEl.classList.contains('active')) {
+        unlockSystem();
+    }
+});
