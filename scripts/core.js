@@ -337,3 +337,33 @@ document.addEventListener('keydown', function (e) {
         closeStartMenu();
     }
 });
+
+function sleepSystem() {
+    closeStartMenu();
+    setTimeout(() => {
+        if (typeof startMatrixRain === 'function') {
+            startMatrixRain();
+        }
+    }, 200);
+}
+
+function lockSystem() {
+    closeStartMenu();
+    const lockEl = document.getElementById('lockScreen');
+    if (lockEl) lockEl.classList.add('active');
+}
+
+function unlockSystem() {
+    const lockEl = document.getElementById('lockScreen');
+    if (lockEl) lockEl.classList.remove('active');
+    playRetroChime();
+    showToast('Üdv újra, Felhasználó!');
+}
+
+function shutdownSystem() {
+    closeStartMenu();
+    playRetroChime();
+    if (typeof stopMatrixRain === 'function') stopMatrixRain();
+    const shutEl = document.getElementById('shutdownScreen');
+    if (shutEl) shutEl.classList.add('active');
+}

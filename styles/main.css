@@ -1,4 +1,5 @@
 @import url(screensaver.css);
+@import url(tehscript.css);
 @import url('apps/focus.css');
 @import url('apps/music.css');
 @import url('apps/snake.css');
@@ -1000,4 +1001,108 @@ body.matrix-mode {
 .toast-msg.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+}
+
+/* Kijelentkezés (Zárolás) és Kikapcsolás képernyők */
+.system-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+}
+
+.system-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.lock-screen {
+    background: rgba(5, 5, 8, 0.78);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+}
+
+.lock-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 36px 48px;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(18, 18, 24, 0.75);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    text-align: center;
+}
+
+.lock-avatar {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 40px;
+    background: rgba(255, 23, 68, 0.18);
+    border: 2px solid rgba(255, 82, 82, 0.45);
+    box-shadow: 0 0 28px rgba(255, 23, 68, 0.25);
+}
+
+.lock-user {
+    font-size: 22px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.lock-sub {
+    font-size: 12px;
+    color: #A0A0AB;
+    margin-bottom: 8px;
+}
+
+.lock-unlock-btn {
+    padding: 10px 32px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 100, 120, 0.55);
+    background: linear-gradient(135deg, #FF456B, #B9153F);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.18s, box-shadow 0.18s;
+}
+
+.lock-unlock-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 23, 68, 0.35);
+}
+
+.shutdown-screen {
+    background: #000000;
+    z-index: 10001;
+    cursor: none;
+}
+
+.shutdown-msg {
+    text-align: center;
+    color: #7A7A85;
+    font-size: 15px;
+    letter-spacing: 0.4px;
+    animation: fadeOutText 4s ease forwards;
+}
+
+@keyframes fadeOutText {
+
+    0%,
+    60% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.15;
+    }
 }

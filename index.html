@@ -8,6 +8,23 @@
     <link rel="stylesheet" type="text/css" href="styles/main.css">
 </head>
 
+<div class="system-overlay lock-screen" id="lockScreen">
+    <div class="lock-card">
+        <div class="lock-avatar">🐶</div>
+        <div class="lock-user">Felhasználó</div>
+        <div class="lock-sub">TehOS Web Edition · Zárolva</div>
+        <button type="button" class="lock-unlock-btn" onclick="unlockSystem()">Belépés</button>
+    </div>
+</div>
+
+<div class="system-overlay shutdown-screen" id="shutdownScreen">
+    <div class="shutdown-msg">
+        <div style="font-size: 32px; margin-bottom: 12px; opacity: 0.5;">⏻</div>
+        <div>A TehOS WE leállt.</div>
+        <div style="font-size: 12px; color: #555560; margin-top: 6px;">Nyomj F5-öt az újraindításhoz.</div>
+    </div>
+</div>
+
 <body>
 
     <div class="toast-msg" id="toastMsg"></div>
@@ -89,6 +106,37 @@
             <div class="snake-stage">
                 <canvas class="game-canvas" id="snakeCanvas" width="420" height="420"></canvas>
                 <div style="font-size: 12px; color: #8E8E9A;">Irányítás: Nyílbillentyűk vagy WASD</div>
+            </div>
+        </div>
+
+        <div class="content-panel" id="panel-tehscript">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">⚡ TehScript IDE</h2>
+                    <span class="panel-badge">v1.0 · Saját nyelv</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="embed-action-btn" type="button" onclick="loadTehScriptExample()">Példakód</button>
+                    <button class="embed-action-btn" type="button"
+                        style="background: rgba(255, 23, 68, 0.25); border-color: rgba(255, 82, 82, 0.5);"
+                        onclick="runTehScriptEditor()">▶ Futtatás</button>
+                    <button class="embed-action-btn" type="button"
+                        style="background: rgba(255, 23, 68, 0.25); border-color: rgba(255, 82, 82, 0.5);"
+                        onclick="stopTehScript()">⏹ Leállítás</button>
+                </div>
+
+            </div>
+            <div class="tehscript-layout">
+                <textarea class="tehscript-editor" id="tehscriptEditor" spellcheck="false"
+                    placeholder="Írj ide TehScript kódot..."></textarea>
+                <div class="tehscript-console-wrap">
+                    <div class="tehscript-console-header">
+                        <span>Kimenet (Konzol)</span>
+                        <button type="button" class="tehscript-clear-btn"
+                            onclick="clearTehScriptConsole()">Törlés</button>
+                    </div>
+                    <div class="tehscript-console" id="tehscriptConsole"></div>
+                </div>
             </div>
         </div>
 
@@ -241,12 +289,14 @@
                             <span class="fs-app-name">Asztal</span>
                             <span class="fs-app-sub">Főképernyő</span>
                         </div>
+
                         <div class="fs-app-card" data-search="sajátgép rendszer meghajtók"
                             onclick="activatePanel('myComputer'); closeStartMenu();">
                             <span class="fs-app-icon">💻</span>
                             <span class="fs-app-name">Sajátgép</span>
                             <span class="fs-app-sub">Meghajtók</span>
                         </div>
+
                         <div class="fs-app-card" data-search="terminál parancssor konzol cli bash"
                             onclick="openTerminal(); closeStartMenu();">
                             <span class="fs-app-icon">⌨️</span>
@@ -260,30 +310,42 @@
                             <span class="fs-app-name">Jegyzettömb</span>
                             <span class="fs-app-sub">Szövegszerkesztő</span>
                         </div>
+
+                        <div class="fs-app-card" data-search="tehscript kód programozás ide fejlesztő"
+                            onclick="openTehScript(); closeStartMenu();">
+                            <span class="fs-app-icon">⚡</span>
+                            <span class="fs-app-name">TehScript IDE</span>
+                            <span class="fs-app-sub">Saját programnyelv</span>
+                        </div>
+
                         <div class="fs-app-card" data-search="kígyó snake játék"
                             onclick="openSnakePanel(); closeStartMenu();">
                             <span class="fs-app-icon">🐍</span>
                             <span class="fs-app-name">Kígyó</span>
                             <span class="fs-app-sub">Játék</span>
                         </div>
+
                         <div class="fs-app-card" data-search="fókusz időzítő pomodoro tanulás munka szünet"
                             onclick="activatePanel('focus'); closeStartMenu();">
                             <span class="fs-app-icon">⏱️</span>
                             <span class="fs-app-name">Fókusz időzítő</span>
                             <span class="fs-app-sub">25 perc figyelem</span>
                         </div>
+
                         <div class="fs-app-card" data-search="zene lejátszó mp3 zene.mp3"
                             onclick="activatePanel('music'); closeStartMenu();">
                             <span class="fs-app-icon">🎵</span>
                             <span class="fs-app-name">Zenelejátszó</span>
                             <span class="fs-app-sub">Saját zene</span>
                         </div>
+
                         <div class="fs-app-card" data-search="téma szín váltás"
                             onclick="toggleThemeHue(); closeStartMenu();">
                             <span class="fs-app-icon">🎨</span>
                             <span class="fs-app-name">Témaváltó</span>
                             <span class="fs-app-sub">Piros / Mátrix</span>
                         </div>
+
                         <div class="fs-app-card" data-search="lomtár törlés"
                             onclick="showToast('A Lomtár jelenleg üres.'); closeStartMenu();">
                             <span class="fs-app-icon">🗑️</span>
@@ -356,11 +418,11 @@
             </div>
             <div class="power-actions">
                 <button class="power-btn" onclick="toggleFullscreen(); closeStartMenu();">⛶ Teljes képernyő</button>
-                <button class="power-btn" onclick="showToast('Kijelentkezés...'); closeStartMenu();">🔑
-                    Kijelentkezés</button>
-                <button class="power-btn" onclick="showToast('Kikapcsolás...'); closeStartMenu();">⏻
-                    Kikapcsolás</button>
+                <button class="power-btn" onclick="sleepSystem()">🌙 Altatás</button>
+                <button class="power-btn" onclick="lockSystem()">🔑 Kijelentkezés</button>
+                <button class="power-btn" onclick="shutdownSystem()">⏻ Kikapcsolás</button>
             </div>
+
         </div>
     </div>
 
@@ -412,6 +474,7 @@
     </aside>
     <script src="scripts/core.js" defer></script>
     <script src="scripts/screensaver.js" defer></script>
+    <script src="scripts/tehscript.js" defer></script>
     <script src="scripts/apps/focus.js" defer></script>
     <script src="scripts/apps/music.js" defer></script>
     <script src="scripts/apps/snake.js" defer></script>
