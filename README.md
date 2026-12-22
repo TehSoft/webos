@@ -2,7 +2,7 @@
 
 Modern, böngészőben futó asztali környezet és ablakkezelő, amely a klasszikus asztali rendszerek hangulatát ötvözi a minimalista, sötét móddal és testreszabható színvilággal.
 
-🌐 **Élő demó:** [tehsoft.github.io/webos](https://tehsoft.github.io)
+🌐 **Élő demó:** [tehsoft.github.io/webos](https://tehsoft.github.io/webos)
 
 ---
 
@@ -44,7 +44,7 @@ webos/
 
 Mivel a projekt tisztán **HTML, CSS és Vanilla JavaScript** alapokra épül (külső keretrendszerek és build lépések nélkül), telepítés nélkül futtatható:
 
-1. Nyisd meg az élő verziót: **[tehsoft.github.io/webos](https://tehsoftgithub.io)**
+1. Nyisd meg az élő verziót: **[tehsoft.github.io/webos](https://tehsoft.github.io/webos)**
 2. Vagy klónozd a repót, és nyisd meg az `index.html` fájlt bármely modern böngészőben:
    ```bash
    git clone https://github.com/tehsoft/webos
