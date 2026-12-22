@@ -43,6 +43,7 @@ function runCommand(rawCmd) {
                 'Elérhető parancsok:\n' +
                 '  help          - Parancsok listázása\n' +
                 '  neofetch      - Rendszerinformációk megjelenítése\n' +
+                '  matrix        - Képernyővédő indítása\n' +
                 '  theme         - Váltás a piros és mátrixzöld téma között\n' +
                 '  open [app]    - Alkalmazás indítása (snake, music, focus, notepad, computer)\n' +
                 '  date          - Aktuális dátum és idő\n' +
@@ -79,6 +80,11 @@ function runCommand(rawCmd) {
                 'Felbontás: ' + window.innerWidth + 'x' + window.innerHeight + '\n' +
                 'Licenc:    GNU GPLv3'
             );
+            break;
+
+        case 'matrix':
+            printTerm('Mátrix képernyővédő indítása...');
+            setTimeout(() => startMatrixRain(), 350);
             break;
 
         case 'theme':

@@ -13,6 +13,7 @@
     <div class="toast-msg" id="toastMsg"></div>
 
     <div class="main-stage" id="mainStage">
+        <canvas id="matrixCanvas" class="matrix-screensaver" onclick="stopMatrixRain()"></canvas>
         <div class="desktop-layer" id="desktopLayer">
             <div class="desktop-icons-grid">
 
@@ -23,32 +24,6 @@
                 <div class="desktop-icon" onclick="openTerminal()">
                     <div class="desktop-icon-box">⌨️</div>
                     <div class="desktop-icon-name">Terminál</div>
-                </div>
-
-                <div class="desktop-icon" onclick="activatePanel('notepad')">
-                    <div class="desktop-icon-box">📝</div>
-                    <div class="desktop-icon-name">Jegyzettömb</div>
-                </div>
-                <div class="desktop-icon" onclick="openEmbed('Google', 'https://www.google.com/webhp?igu=1')">
-                    <div class="desktop-icon-box">🔍</div>
-                    <div class="desktop-icon-name">Google</div>
-                </div>
-                <div class="desktop-icon"
-                    onclick="openEmbed('Térkép - Budapest', 'https://www.openstreetmap.org/export/embed.html?bbox=19.015%2C47.482%2C19.078%2C47.518&layer=mapnik')">
-                    <div class="desktop-icon-box">🗺️</div>
-                    <div class="desktop-icon-name">Térkép</div>
-                </div>
-                <div class="desktop-icon" onclick="openSnakePanel()">
-                    <div class="desktop-icon-box">🐍</div>
-                    <div class="desktop-icon-name">Kígyó</div>
-                </div>
-                <div class="desktop-icon" onclick="activatePanel('focus')">
-                    <div class="desktop-icon-box">⏱️</div>
-                    <div class="desktop-icon-name">Fókusz időzítő</div>
-                </div>
-                <div class="desktop-icon" onclick="activatePanel('music')">
-                    <div class="desktop-icon-box">🎵</div>
-                    <div class="desktop-icon-name">Zenelejátszó</div>
                 </div>
                 <div class="desktop-icon" onclick="showToast('A Lomtár jelenleg üres.')">
                     <div class="desktop-icon-box">🗑️</div>
@@ -436,6 +411,7 @@
         </div>
     </aside>
     <script src="scripts/core.js" defer></script>
+    <script src="scripts/screensaver.js" defer></script>
     <script src="scripts/apps/focus.js" defer></script>
     <script src="scripts/apps/music.js" defer></script>
     <script src="scripts/apps/snake.js" defer></script>
