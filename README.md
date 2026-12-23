@@ -13,7 +13,7 @@ Modern, böngészőben futó asztali környezet és ablakkezelő, amely a klassz
 * **Rendszerállapot és energiaellátás:** Indításkori bejelentkező képernyő, zárolás, kikapcsolási képernyő, valamint 1 perc tétlenség után automatikusan induló **Mátrix digitális eső képernyővédő**.
 * **Dinamikus témaváltás:** Egyetlen kattintással váltható sötétvörös és mátrixzöld színvilág (színkorrekcióval a beágyazott weboldalakhoz).
 * **Beépített alkalmazások:**
-  * ⚡ **TehScript IDE:** Saját beépített programnyelv és kódszerkesztő (`let`, `print`, `input`, `random`, `if/else/end`, `repeat/end`, `repeat inf`, `sleep`, `break`, valamint rendszerhívások: `toast`, `theme`, `beep`, `open`).
+  * ⚡ **TehScript IDE:** Saját beépített programnyelv és kódszerkesztő (`def`, `print`, `input`, `random`, `if/else/end`, `repeat/end`, `repeat inf`, `sleep`, `break`, valamint rendszerhívások: `toast`, `theme`, `beep`, `open`).
   * ⌨️ **TehOS Terminál:** Parancssori felület parancselőzményekkel (`help`, `neofetch`, `theme`, `open`, `matrix`, `date`, `echo`, `clear`).
   * 🧮 **Számológép:** Reszponzív kalkulátor teljes fizikai billentyűzet-támogatással.
   * 🖌️ **Neon Paint:** Világító ecsettel működő rajzstúdió színválasztóval, ecsetmérettel és PNG-mentéssel.

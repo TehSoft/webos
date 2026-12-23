@@ -1,6 +1,6 @@
 const DEFAULT_TEHSCRIPT = `// Gondoltam egy számra (1 és 10 között)!
-let titok = random(1, 10)
-let tipp = 0
+def titok = random(1, 10)
+def tipp = 0
 
 print "Gondoltam egy számra 1 és 10 között!"
 
@@ -185,7 +185,7 @@ async function executeTehScript(code) {
             }
 
             // Egysoros utasítások
-            if (raw.startsWith('let ')) {
+            if (raw.startsWith('def ')) {
                 const rest = raw.slice(4);
                 const eqIdx = rest.indexOf('=');
                 if (eqIdx === -1) throw new Error(`Hibás értékadás (${i + 1}. sor): hiányzó "="`);
