@@ -23,6 +23,7 @@ end`;
 
 let tehScriptAbort = false;
 let tehScriptRunning = false;
+let tehActiveInputCancel = null;
 
 function openTehScript() {
     activatePanel('tehscript');
@@ -43,6 +44,10 @@ function loadTehScriptExample() {
 function stopTehScript() {
     if (tehScriptRunning) {
         tehScriptAbort = true;
+        if (tehActiveInputCancel) {
+            tehActiveInputCancel();
+            tehActiveInputCancel = null;
+        }
         showToast('Program leállítása...');
     }
 }
@@ -62,41 +67,97 @@ function logTehScript(msg, type = '') {
     out.scrollTop = out.scrollHeight;
 }
 
-function evalTehExpr(expr, vars) {
-    let trimmed = expr.trim();
+function readTehConsoleInput(promptText) {
+    return new Promise((resolve, reject) => {
+        const out = document.getElementById('tehscriptConsole');
+        if (!out) return reject(new Error('Hiányzó konzol elem.'));
 
-    // random(min, max) feloldása kifejezésen belül
-    trimmed = trimmed.replace(/\brandom\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, (_, minExpr, maxExpr) => {
-        const min = Math.ceil(Number(evalMathExpr(minExpr, vars)));
-        const max = Math.floor(Number(evalMathExpr(maxExpr, vars)));
+        if (promptText) {
+            logTehScript('? ' + promptText);
+        }
+
+        const row = document.createElement('div');
+        row.className = 'tehscript-input-line';
+
+        const prefix = document.createElement('span');
+        prefix.className = 'tehscript-input-prefix';
+        prefix.textContent = '»';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'tehscript-input-field';
+        input.placeholder = 'Írd ide a választ, majd nyomj Entert...';
+        input.autocomplete = 'off';
+
+        row.appendChild(prefix);
+        row.appendChild(input);
+        out.appendChild(row);
+        out.scrollTop = out.scrollHeight;
+        input.focus();
+
+        const cleanup = () => {
+            tehActiveInputCancel = null;
+            if (row.parentNode) row.remove();
+        };
+
+        tehActiveInputCancel = () => {
+            cleanup();
+            reject(new Error('Felhasználó által megszakítva.'));
+        };
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = input.value;
+                cleanup();
+                logTehScript('» ' + val);
+                resolve(val);
+            }
+        });
+    });
+}
+
+function evalTehExpr(expr, vars) {
+    const trimmed = expr.trim();
+    if (!trimmed) throw new Error('Üres kifejezés');
+
+    // 1. String literálok ideiglenes kiemelése
+    const stringLiterals = [];
+    let tokenized = trimmed.replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, (match) => {
+        const id = `__STR_${stringLiterals.length}__`;
+        stringLiterals.push(match);
+        return id;
+    });
+
+    // 2. random(min, max) feloldása
+    tokenized = tokenized.replace(/\brandom\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, (_, minExpr, maxExpr) => {
+        const min = Math.ceil(Number(evalTehExpr(minExpr, vars)));
+        const max = Math.floor(Number(evalTehExpr(maxExpr, vars)));
+        if (!Number.isFinite(min) || !Number.isFinite(max)) {
+            throw new Error('A random() csak számokat fogad el.');
+        }
         return Math.floor(Math.random() * (max - min + 1)) + min;
     });
 
-    if (trimmed.includes('"') || /[a-zA-Z_]/.test(trimmed)) {
-        const parts = trimmed.split('+').map(p => p.trim());
-        if (parts.some(p => p.startsWith('"') && p.endsWith('"'))) {
-            return parts.map(p => {
-                if (p.startsWith('"') && p.endsWith('"')) return p.slice(1, -1);
-                if (Object.prototype.hasOwnProperty.call(vars, p)) return vars[p];
-                return evalMathExpr(p, vars);
-            }).join('');
-        }
-    }
-    return evalMathExpr(trimmed, vars);
-}
-
-function evalMathExpr(expr, vars) {
-    let replaced = expr.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g, name => {
+    // 3. Változók és logikai literálok behelyettesítése
+    tokenized = tokenized.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g, (name) => {
+        if (name.startsWith('__STR_')) return name;
+        if (name === 'true' || name === 'false') return name;
         if (Object.prototype.hasOwnProperty.call(vars, name)) {
-            const val = vars[name];
-            return typeof val === 'string' ? JSON.stringify(val) : val;
+            return JSON.stringify(vars[name]);
         }
         throw new Error(`Ismeretlen változó: "${name}"`);
     });
-    if (/[^0-9+\-*/().<>=!&|\s"']/.test(replaced)) {
+
+    // 4. Tiltott karakterek ellenőrzése (stringeken kívül)
+    if (/[^0-9+\-*/%().<>=!&|\s_a-zA-Z]/.test(tokenized)) {
         throw new Error(`Érvénytelen kifejezés: ${expr}`);
     }
-    return Function('"use strict"; return (' + replaced + ')')();
+
+    // 5. String literálok visszahelyezése
+    const finalExpr = tokenized.replace(/__STR_(\d+)__/g, (_, idx) => stringLiterals[Number(idx)]);
+
+    return Function('"use strict"; return (' + finalExpr + ')')();
 }
 
 const tehSleep = ms => new Promise(res => setTimeout(res, ms));
@@ -190,6 +251,9 @@ async function executeTehScript(code) {
                 const eqIdx = rest.indexOf('=');
                 if (eqIdx === -1) throw new Error(`Hibás értékadás (${i + 1}. sor): hiányzó "="`);
                 const varName = rest.slice(0, eqIdx).trim();
+                if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(varName)) {
+                    throw new Error(`Érvénytelen változónév (${i + 1}. sor): "${varName}"`);
+                }
                 const valExpr = rest.slice(eqIdx + 1).trim();
                 vars[varName] = evalTehExpr(valExpr, vars);
             } else if (raw.startsWith('input ')) {
@@ -197,12 +261,11 @@ async function executeTehScript(code) {
                 const eqIdx = rest.indexOf('=');
                 if (eqIdx === -1) throw new Error(`Hibás input (${i + 1}. sor): használat -> input valtozo = "Kérdés"`);
                 const varName = rest.slice(0, eqIdx).trim();
-                const promptText = String(evalTehExpr(rest.slice(eqIdx + 1).trim(), vars));
-                const answer = window.prompt(promptText);
-                if (answer === null) {
-                    tehScriptAbort = true;
-                    throw new Error('Bevitel megszakítva.');
+                if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(varName)) {
+                    throw new Error(`Érvénytelen változónév (${i + 1}. sor): "${varName}"`);
                 }
+                const promptText = String(evalTehExpr(rest.slice(eqIdx + 1).trim(), vars));
+                const answer = await readTehConsoleInput(promptText);
                 const asNum = Number(answer.trim());
                 vars[varName] = (answer.trim() !== '' && Number.isFinite(asNum)) ? asNum : answer;
             } else if (raw.startsWith('print ')) {
@@ -223,17 +286,23 @@ async function executeTehScript(code) {
                 if (target === 'snake') openSnakePanel();
                 else if (target === 'terminal') openTerminal();
                 else activatePanel(target);
-            } else {
-                throw new Error(`Ismeretlen utasítás (${i + 1}. sor): ${raw}`);
+            } else if (/^[a-zA-Z_][a-zA-Z0-9_]\s=/.test(raw)) {
+                // Létező változó módosítása def nélkül (pl. tipp = 5)
+                const eqIdx = raw.indexOf('=');
+                const varName = raw.slice(0, eqIdx).trim();
+                if (!Object.prototype.hasOwnProperty.call(vars, varName)) {
+                    throw new Error('Nem létező változó(${ i + 1}. sor): "${varName}"(használd a "def" kulcsszót)');
             }
-            i++;
-        }
-        return null;
+            vars[varName] = evalTehExpr(raw.slice(eqIdx + 1).trim(), vars);
+        } else {
+            throw new Error('Ismeretlen utasítás(${ i + 1}. sor): ${ raw }');
     }
-
-    await runBlock(0, lines.length - 1);
+    i++;
 }
-
+return null;
+}
+await runBlock(0, lines.length - 1);
+}
 async function runTehScriptEditor() {
     if (tehScriptRunning) {
         showToast('Már fut egy program! Előbb állítsd le.');
@@ -252,7 +321,6 @@ async function runTehScriptEditor() {
         tehScriptRunning = false;
     }
 }
-
 const tehEditorEl = document.getElementById('tehscriptEditor');
 if (tehEditorEl) {
     tehEditorEl.addEventListener('keydown', (e) => {
