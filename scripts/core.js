@@ -28,13 +28,27 @@ function safeStorageSet(key, value) {
     }
 }
 
-let toastTimer = null;
-function showToast(msg) {
-    const el = document.getElementById('toastMsg');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+let toastSequence = 0;
+function showToast(msg, options = {}) {
+    const message = String(msg);
+    if (options.notification !== false && typeof addNotification === 'function') addNotification(message);
+    if (typeof isDoNotDisturbEnabled === 'function' && isDoNotDisturbEnabled()) return;
+
+    const stack = document.getElementById('toastStack');
+    if (!stack) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast-msg';
+    toast.dataset.toastId = String(++toastSequence);
+    toast.textContent = message;
+    stack.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+
+    // Keep a useful stack without allowing notifications to cover the whole screen.
+    while (stack.children.length > 6) stack.firstElementChild.remove();
+    window.setTimeout(() => {
+        toast.classList.remove('show');
+        window.setTimeout(() => toast.remove(), 280);
+    }, 3200);
 }
 
 const notepadArea = document.getElementById('notepadArea');
@@ -106,7 +120,9 @@ const panelDetails = {
     terminal: { icon: '⌨️', title: 'Terminál' },
     tehscript: { icon: '⚡', title: 'TehScript IDE' },
     calculator: { icon: '🧮', title: 'Számológép' },
-    paint: { icon: '🖌️', title: 'Neon Paint' }
+    paint: { icon: '🖌️', title: 'Neon Paint' },
+    settings: { icon: '⚙️', title: 'Beállítások' },
+    files: { icon: '📁', title: 'Fájlkezelő' }
 };
 
 
@@ -185,7 +201,10 @@ function activatePanel(name) {
         panel.style.left = `calc(50% + ${offset}px)`;
         panel.style.top = `calc(50% + ${offset}px)`;
         panel.style.transform = 'translate(-50%, -50%)';
-        panel.classList.remove('maximized', 'minimized');
+        panel.classList.remove('maximized', 'minimized', 'snapped');
+        panel.style.width = '';
+        panel.style.height = '';
+        panel.style.maxHeight = '';
         panel.classList.add('active');
     } else {
         panel.classList.remove('minimized');
@@ -279,17 +298,50 @@ function setMaximizeButtonState(isMaximized) {
 function toggleMaximize() {
     const panel = activePanelName && panelElement(activePanelName);
     if (!panel) return;
+    panel.classList.remove('snapped');
     panel.classList.toggle('maximized');
     setMaximizeButtonState(panel.classList.contains('maximized'));
+}
+
+function snapActivePanel(side) {
+    const panel = activePanelName && panelElement(activePanelName);
+    const stage = document.getElementById('mainStage');
+    if (!panel || !stage) return;
+    const bounds = stage.getBoundingClientRect();
+    panel.classList.remove('maximized', 'minimized');
+    panel.classList.add('snapped');
+    panel.style.transform = 'none';
+    panel.style.top = '0px';
+    panel.style.width = Math.floor(bounds.width / 2) + 'px';
+    panel.style.height = bounds.height + 'px';
+    panel.style.maxHeight = 'none';
+    panel.style.left = side === 'right' ? Math.floor(bounds.width / 2) + 'px' : '0px';
+    focusPanel(activePanelName);
+}
+
+function cycleWindow(reverse = false) {
+    const candidates = windowOpenOrder.filter(name => {
+        const panel = panelElement(name);
+        return panel && panel.classList.contains('active');
+    });
+    if (!candidates.length) return;
+    const currentIndex = candidates.indexOf(activePanelName);
+    const nextIndex = reverse
+        ? (currentIndex <= 0 ? candidates.length - 1 : currentIndex - 1)
+        : (currentIndex + 1) % candidates.length;
+    focusPanel(candidates[nextIndex]);
 }
 
 function closePanel(name) {
     const panel = panelElement(name);
     if (!panel) return;
-    panel.classList.remove('active', 'minimized', 'maximized', 'focused');
+    panel.classList.remove('active', 'minimized', 'maximized', 'focused', 'snapped');
     panel.style.left = '';
     panel.style.top = '';
     panel.style.transform = '';
+    panel.style.width = '';
+    panel.style.height = '';
+    panel.style.maxHeight = '';
     windowOpenOrder = windowOpenOrder.filter(item => item !== name);
     if (activePanelName === name) activePanelName = null;
     activateNextWindow(name);
@@ -302,10 +354,13 @@ function closeActivePanel() {
 
 function clearPanels() {
     document.querySelectorAll('.content-panel').forEach(panel => {
-        panel.classList.remove('active', 'minimized', 'maximized', 'focused');
+        panel.classList.remove('active', 'minimized', 'maximized', 'focused', 'snapped');
         panel.style.left = '';
         panel.style.top = '';
         panel.style.transform = '';
+        panel.style.width = '';
+        panel.style.height = '';
+        panel.style.maxHeight = '';
     });
     windowOpenOrder = [];
     activePanelName = null;
@@ -321,7 +376,15 @@ function toggleFullscreen() {
 }
 
 function toggleThemeHue() {
-    document.body.classList.toggle('matrix-mode');
+    const matrix = !document.body.classList.contains('matrix-mode');
+    document.body.classList.toggle('matrix-mode', matrix);
+    if (typeof systemSettings !== 'undefined') {
+        systemSettings.theme = matrix ? 'matrix' : 'red';
+        persistSystemSettings();
+        const themeSelect = document.getElementById('settingsTheme');
+        if (themeSelect) themeSelect.value = systemSettings.theme;
+    }
+    if (typeof updateQuickPanelState === 'function') updateQuickPanelState();
 }
 
 function playRetroChime() {
@@ -380,11 +443,38 @@ document.querySelectorAll('.content-panel .panel-header').forEach(header => {
     const stopDrag = () => { dragState = null; };
     header.addEventListener('pointerup', stopDrag);
     header.addEventListener('pointercancel', stopDrag);
+    header.addEventListener('dblclick', event => {
+        if (event.target.closest('button, input, textarea')) return;
+        const panel = header.closest('.content-panel');
+        if (panel && panel.classList.contains('active')) {
+            focusPanel(panel.id.replace(/^panel-/, ''));
+            toggleMaximize();
+        }
+    });
 });
 
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
         closeStartMenu();
+        if (document.getElementById('quickPanel')?.classList.contains('open')) toggleQuickPanel(false);
+    }
+
+    const target = e.target;
+    const editing = target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if (editing) return;
+
+    if (e.altKey && e.key === 'Tab') {
+        e.preventDefault();
+        cycleWindow(e.shiftKey);
+    } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        snapActivePanel('left');
+    } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        snapActivePanel('right');
+    } else if (e.altKey && e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activePanelName) toggleMaximize();
     }
 });
 

@@ -45,7 +45,7 @@ function runCommand(rawCmd) {
                 '  neofetch      - Rendszerinformációk megjelenítése\n' +
                 '  matrix        - Képernyővédő indítása\n' +
                 '  theme         - Váltás a piros és mátrixzöld téma között\n' +
-                '  open [app]    - Alkalmazás indítása (calculator, paint, tehscript, snake, music, focus, notepad, computer)\n' +
+                '  open [app]    - Alkalmazás indítása (calculator, paint, tehscript, snake, music, focus, notepad, computer, settings, files, webdashers)\n' +
                 '  date          - Aktuális dátum és idő\n' +
                 '  echo [szöveg] - Szöveg kiírása\n' +
                 '  clear         - Képernyő törlése\n' +
@@ -103,13 +103,16 @@ function runCommand(rawCmd) {
                 focus: () => activatePanel('focus'),
                 notepad: () => activatePanel('notepad'),
                 computer: () => activatePanel('myComputer'),
-                terminal: () => activatePanel('terminal')
+                terminal: () => activatePanel('terminal'),
+                settings: () => activatePanel('settings'),
+                files: () => openFileManager(),
+                webdashers: () => openWebDashers()
             };
             if (appMap[arg.toLowerCase()]) {
                 appMap[arg.toLowerCase()]();
                 printTerm('Indítás: ' + arg + '...');
             } else {
-                printTerm('Ismeretlen alkalmazás. Elérhető: calculator, paint, tehscript, snake, music, focus, notepad, computer, terminal.');
+                printTerm('Ismeretlen alkalmazás. Elérhető: calculator, paint, tehscript, snake, music, focus, notepad, computer, terminal, settings, files, webdashers.');
             }
             break;
 

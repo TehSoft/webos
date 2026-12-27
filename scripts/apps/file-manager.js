@@ -1,0 +1,492 @@
+const FM_DB_NAME = 'tehos-virtual-files-v1';
+const FM_STORE_NAME = 'entries';
+const FM_FALLBACK_KEY = 'tehos_virtual_files_fallback_v1';
+let fmDatabase = null;
+let fmCurrentFolderId = null;
+let fmSelectedEntryId = null;
+let fmEntries = [];
+let fmCurrentEntry = null;
+let fmStorageMode = 'IndexedDB';
+let fmTrashMode = false;
+let fmVolatileEntries = [];
+let fmFallbackStorageUnavailable = false;
+
+function fmOpenDatabase() {
+    return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB nem érhető el.'));
+            return;
+        }
+        const request = indexedDB.open(FM_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains(FM_STORE_NAME)) {
+                database.createObjectStore(FM_STORE_NAME, { keyPath: 'id' });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Nem sikerült megnyitni a tárhelyet.'));
+    });
+}
+
+function fmReadFallback() {
+    if (fmFallbackStorageUnavailable) return fmVolatileEntries.slice();
+    try {
+        const parsed = JSON.parse(safeStorageGet(FM_FALLBACK_KEY, '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+        return fmVolatileEntries.slice();
+    }
+}
+
+function fmWriteFallback(entries) {
+    fmVolatileEntries = entries.slice();
+    const textEntries = entries.map(entry => ({ ...entry, content: typeof entry.content === 'string' ? entry.content : '' }));
+    if (!safeStorageSet(FM_FALLBACK_KEY, JSON.stringify(textEntries))) {
+        // Private browsing or file:// restrictions may disable browser storage. Keep this session usable.
+        fmFallbackStorageUnavailable = true;
+    }
+    return true;
+}
+
+async function fmGetAllEntries() {
+    if (fmDatabase) {
+        return new Promise((resolve, reject) => {
+            const request = fmDatabase.transaction(FM_STORE_NAME, 'readonly').objectStore(FM_STORE_NAME).getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error);
+        });
+    }
+    return fmReadFallback();
+}
+
+async function fmSaveEntry(entry) {
+    if (fmDatabase) {
+        return new Promise((resolve, reject) => {
+            const request = fmDatabase.transaction(FM_STORE_NAME, 'readwrite').objectStore(FM_STORE_NAME).put(entry);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    }
+    const entries = fmReadFallback();
+    const index = entries.findIndex(item => item.id === entry.id);
+    if (index >= 0) entries[index] = entry;
+    else entries.push(entry);
+    if (!fmWriteFallback(entries)) throw new Error('A böngésző helyi tárhelye megtelt vagy nem írható.');
+}
+
+async function fmDeleteEntry(id) {
+    if (fmDatabase) {
+        return new Promise((resolve, reject) => {
+            const request = fmDatabase.transaction(FM_STORE_NAME, 'readwrite').objectStore(FM_STORE_NAME).delete(id);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    }
+    fmWriteFallback(fmReadFallback().filter(item => item.id !== id));
+}
+
+async function fmInitializeStorage() {
+    try {
+        fmDatabase = await fmOpenDatabase();
+        fmStorageMode = 'IndexedDB · helyi';
+    } catch (error) {
+        fmDatabase = null;
+        fmStorageMode = 'Korlátozott helyi tárhely';
+        showToast('Az IndexedDB nem érhető el; a fájlkezelő korlátozott helyi módban fut.');
+    }
+    document.getElementById('fmStorageStatus').textContent = fmStorageMode;
+    let entries = await fmGetAllEntries();
+    if (!entries.length) {
+        const now = new Date().toISOString();
+        const defaults = [
+            { id: 'folder-documents', name: 'Dokumentumok', type: 'folder', parentId: null, createdAt: now },
+            { id: 'folder-downloads', name: 'Letöltések', type: 'folder', parentId: null, createdAt: now },
+            { id: 'folder-pictures', name: 'Képek', type: 'folder', parentId: null, createdAt: now },
+            { id: 'folder-desktop', name: 'Asztal', type: 'folder', parentId: null, createdAt: now },
+            { id: 'readme-welcome', name: 'Üdvözlet.txt', type: 'file', mime: 'text/plain', content: 'Üdvözöl a TehOS virtuális fájlkezelője!\n\nHozz létre mappákat és szövegfájlokat, vagy importálj saját fájlokat.', parentId: null, createdAt: now }
+        ];
+        for (const entry of defaults) await fmSaveEntry(entry);
+        entries = defaults;
+    }
+    if (!fmDatabase && fmFallbackStorageUnavailable) {
+        fmStorageMode = 'Csak ebben a munkamenetben';
+        document.getElementById('fmStorageStatus').textContent = fmStorageMode;
+        showToast('A böngésző tiltja a tartós tárhelyet; a fájlok csak a lap bezárásáig maradnak meg.');
+    }
+    await fmRender();
+}
+
+function fmCurrentFolderName() {
+    if (!fmCurrentFolderId) return 'Ez a gép';
+    const entry = fmEntries.find(item => item.id === fmCurrentFolderId);
+    return entry?.name || 'Mappa';
+}
+
+async function fmRender() {
+    fmEntries = await fmGetAllEntries();
+    const breadcrumb = document.getElementById('fmBreadcrumb');
+    breadcrumb.replaceChildren();
+    const rootButton = document.createElement('button');
+    rootButton.type = 'button';
+    rootButton.textContent = fmTrashMode ? 'Lomtár' : 'Ez a gép';
+    rootButton.addEventListener('click', () => { fmCurrentFolderId = null; fmSelectedEntryId = null; fmRender(); });
+    breadcrumb.appendChild(rootButton);
+    if (fmCurrentFolderId && !fmTrashMode) {
+        const separator = document.createElement('span');
+        separator.textContent = ' / ';
+        const current = document.createElement('strong');
+        current.textContent = fmCurrentFolderName();
+        breadcrumb.append(separator, current);
+    }
+
+    const list = document.getElementById('fmFileList');
+    list.replaceChildren();
+    const visibleEntries = (fmTrashMode
+        ? fmEntries.filter(entry => entry.deletedAt && !fmEntries.some(parent => parent.id === entry.parentId && parent.deletedAt))
+        : fmEntries.filter(entry => !entry.deletedAt && entry.parentId === fmCurrentFolderId)
+    ).sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+        return a.name.localeCompare(b.name, 'hu');
+    });
+    if (!visibleEntries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'fm-empty';
+        empty.textContent = fmTrashMode ? 'A Lomtár üres.' : 'Ez a mappa üres. Hozz létre fájlt vagy importálj egyet.';
+        list.appendChild(empty);
+    }
+    visibleEntries.forEach(entry => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'fm-entry' + (entry.id === fmSelectedEntryId ? ' selected' : '');
+        row.innerHTML = `<span class="fm-entry-icon">${entry.type === 'folder' ? '📁' : '📄'}</span><span class="fm-entry-name"></span><small>${entry.type === 'folder' ? 'Mappa' : fmFormatSize(entry.size || (entry.content ? new Blob([entry.content]).size : 0))}</small>`;
+        row.querySelector('.fm-entry-name').textContent = entry.name;
+        row.addEventListener('click', () => fmSelectEntry(entry.id));
+        row.addEventListener('dblclick', () => { if (!fmTrashMode) (entry.type === 'folder' ? fmOpenFolder(entry.id) : fmOpenFile(entry.id)); });
+        list.appendChild(row);
+    });
+    const moveTarget = document.getElementById('fmMoveTarget');
+    if (moveTarget) {
+        moveTarget.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Célmappa…';
+        moveTarget.appendChild(placeholder);
+        const rootOption = document.createElement('option');
+        rootOption.value = '__root__';
+        rootOption.textContent = 'Ez a gép';
+        moveTarget.appendChild(rootOption);
+        fmEntries.filter(entry => entry.type === 'folder' && !entry.deletedAt).sort((a, b) => a.name.localeCompare(b.name, 'hu')).forEach(folder => {
+            const option = document.createElement('option');
+            option.value = folder.id;
+            option.textContent = folder.name;
+            moveTarget.appendChild(option);
+        });
+    }
+    const trashToggle = document.getElementById('fmTrashToggle');
+    const restoreButton = document.getElementById('fmRestoreBtn');
+    const deleteButton = document.getElementById('fmDeleteBtn');
+    if (trashToggle) trashToggle.textContent = fmTrashMode ? '📁 Vissza a fájlokhoz' : '🗑 Lomtár';
+    if (restoreButton) restoreButton.hidden = !fmTrashMode;
+    if (deleteButton) deleteButton.textContent = fmTrashMode ? 'Végleges törlés' : 'Lomtárba helyezés';
+    document.querySelectorAll('.fm-normal-action').forEach(button => { button.hidden = fmTrashMode; });
+
+    if (fmSelectedEntryId && !fmEntries.some(entry => entry.id === fmSelectedEntryId)) fmSelectedEntryId = null;
+    if (!fmSelectedEntryId) fmRenderPreview(null);
+}
+
+function fmFormatSize(bytes) {
+    const size = Number(bytes) || 0;
+    if (size < 1024) return size + ' B';
+    if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+    return (size / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function fmRenderPreview(entry) {
+    const preview = document.getElementById('fmPreview');
+    preview.replaceChildren();
+    if (!entry) {
+        const empty = document.createElement('div');
+        empty.className = 'fm-preview-empty';
+        empty.innerHTML = '<span>📂</span><strong>Válassz ki egy fájlt</strong><small>A fájl részletei itt jelennek meg.</small>';
+        preview.appendChild(empty);
+        return;
+    }
+    const title = document.createElement('h3');
+    title.textContent = entry.name;
+    const info = document.createElement('p');
+    info.className = 'system-hint';
+    info.textContent = entry.type === 'folder' ? 'Mappa · dupla kattintással megnyitható' : `Fájl · ${fmFormatSize(entry.size || 0)}`;
+    preview.append(title, info);
+    if (fmTrashMode) {
+        const note = document.createElement('p');
+        note.className = 'system-hint';
+        note.textContent = 'Ez az elem a Lomtárban van. A Visszaállítás gomb visszahelyezi az eredeti mappájába.';
+        preview.appendChild(note);
+        return;
+    }
+    if (entry.type === 'file') {
+        const actions = document.createElement('div');
+        actions.className = 'fm-preview-actions';
+        const rename = document.createElement('button');
+        rename.className = 'system-button'; rename.type = 'button'; rename.textContent = 'Átnevezés';
+        rename.addEventListener('click', () => fmRenameEntry(entry.id));
+        const download = document.createElement('button');
+        download.className = 'system-button'; download.type = 'button'; download.textContent = 'Letöltés';
+        download.addEventListener('click', () => fmDownloadEntry(entry));
+        actions.append(rename, download);
+        preview.appendChild(actions);
+        if (typeof entry.content === 'string' && ((entry.mime || '').startsWith('text/') || /\.(txt|md|json|js|css|html|xml|csv)$/i.test(entry.name))) {
+            const editor = document.createElement('textarea');
+            editor.className = 'fm-editor';
+            editor.value = entry.content;
+            editor.spellcheck = false;
+            editor.setAttribute('aria-label', 'Fájl tartalma');
+            const save = document.createElement('button');
+            save.className = 'system-button primary'; save.type = 'button'; save.textContent = 'Mentés';
+            save.addEventListener('click', async () => {
+                entry.content = editor.value;
+                entry.size = new Blob([editor.value]).size;
+                await fmSaveEntry(entry);
+                showToast('Fájl mentve: ' + entry.name);
+                await fmRender();
+                fmRenderPreview(entry);
+            });
+            preview.append(editor, save);
+        } else {
+            const note = document.createElement('p');
+            note.className = 'system-hint';
+            note.textContent = 'Ez a fájltípus nem szerkeszthető a beépített előnézetben. A Letöltés gombbal mentheted a számítógépedre.';
+            preview.appendChild(note);
+        }
+    } else {
+        const actions = document.createElement('div');
+        actions.className = 'fm-preview-actions';
+        const open = document.createElement('button');
+        open.className = 'system-button primary'; open.type = 'button'; open.textContent = 'Mappa megnyitása';
+        open.addEventListener('click', () => fmOpenFolder(entry.id));
+        const rename = document.createElement('button');
+        rename.className = 'system-button'; rename.type = 'button'; rename.textContent = 'Átnevezés';
+        rename.addEventListener('click', () => fmRenameEntry(entry.id));
+        actions.append(open, rename);
+        preview.appendChild(actions);
+    }
+}
+
+function fmSelectEntry(id) {
+    fmSelectedEntryId = id;
+    const entry = fmEntries.find(item => item.id === id);
+    fmRender();
+    if (entry) fmRenderPreview(entry);
+}
+
+function fmOpenFolder(id) {
+    if (fmTrashMode) return;
+    fmCurrentFolderId = id;
+    fmSelectedEntryId = null;
+    fmRender();
+}
+
+async function fmOpenFile(id) {
+    const entry = fmEntries.find(item => item.id === id);
+    if (!entry || entry.type !== 'file') return;
+    fmSelectedEntryId = id;
+    fmRenderPreview(entry);
+}
+
+function fmNewId() {
+    return 'fm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+async function fmCreateFolder() {
+    const name = prompt('Az új mappa neve:');
+    if (!name || !name.trim()) return;
+    await fmCreateEntry({ name: name.trim(), type: 'folder', parentId: fmCurrentFolderId });
+}
+
+async function fmCreateTextFile() {
+    const name = prompt('Az új szövegfájl neve:', 'Jegyzet.txt');
+    if (!name || !name.trim()) return;
+    const cleanName = /\.[a-z0-9]{1,8}$/i.test(name.trim()) ? name.trim() : name.trim() + '.txt';
+    await fmCreateEntry({ name: cleanName, type: 'file', mime: 'text/plain', content: '', size: 0, parentId: fmCurrentFolderId });
+}
+
+async function fmCreateEntry(entry) {
+    const duplicate = fmEntries.some(item => item.parentId === fmCurrentFolderId && item.name.toLowerCase() === entry.name.toLowerCase());
+    if (duplicate) { showToast('Ilyen nevű elem már létezik ebben a mappában.'); return; }
+    const fullEntry = { ...entry, id: fmNewId(), createdAt: new Date().toISOString() };
+    try {
+        await fmSaveEntry(fullEntry);
+        fmSelectedEntryId = fullEntry.id;
+        await fmRender();
+        fmRenderPreview(fullEntry);
+        showToast('Létrehozva: ' + fullEntry.name);
+    } catch (error) { showToast(error.message || 'Nem sikerült létrehozni az elemet.'); }
+}
+
+async function fmImportFiles(event) {
+    const files = Array.from(event.target.files || []);
+    let importedCount = 0;
+    let skippedCount = 0;
+    for (const file of files) {
+        try {
+            const isText = file.type.startsWith('text/') || /\.(txt|md|json|js|css|html|xml|csv)$/i.test(file.name);
+            if (!isText && !fmDatabase) {
+                skippedCount++;
+                continue;
+            }
+            const content = isText ? await file.text() : file;
+            const entry = { id: fmNewId(), name: file.name, type: 'file', mime: file.type || (isText ? 'text/plain' : 'application/octet-stream'), content, size: file.size, parentId: fmCurrentFolderId, createdAt: new Date().toISOString() };
+            await fmSaveEntry(entry);
+            importedCount++;
+        } catch (error) { showToast('Nem sikerült importálni: ' + file.name); }
+    }
+    event.target.value = '';
+    await fmRender();
+    if (importedCount) showToast(importedCount + ' fájl importálva.');
+    if (skippedCount) showToast('A nem szöveges fájlok importjához IndexedDB szükséges.');
+}
+
+async function fmRenameEntry(id) {
+    const entry = fmEntries.find(item => item.id === id);
+    if (!entry) return;
+    const name = prompt('Új név:', entry.name);
+    if (!name || !name.trim()) return;
+    const cleanName = name.trim();
+    if (fmEntries.some(item => item.id !== id && item.parentId === entry.parentId && !item.deletedAt && item.name.toLowerCase() === cleanName.toLowerCase())) {
+        showToast('Ilyen nevű elem már van ebben a mappában.');
+        return;
+    }
+    entry.name = cleanName;
+    try {
+        await fmSaveEntry(entry);
+        await fmRender();
+        fmSelectEntry(id);
+        showToast('Átnevezve: ' + entry.name);
+    } catch (error) { showToast('Az átnevezés nem sikerült.'); }
+}
+
+function fmGetSubtreeIds(rootId) {
+    const result = [];
+    const visit = id => {
+        result.push(id);
+        fmEntries.filter(item => item.parentId === id).forEach(child => visit(child.id));
+    };
+    visit(rootId);
+    return result;
+}
+
+async function fmDeleteSelected() {
+    const entry = fmEntries.find(item => item.id === fmSelectedEntryId);
+    if (!entry) { showToast('Előbb válassz ki egy elemet.'); return; }
+    const ids = fmGetSubtreeIds(entry.id);
+    if (fmTrashMode) {
+        if (!confirm(`Véglegesen törlöd ezt: ${entry.name}?`)) return;
+        for (const id of ids) await fmDeleteEntry(id);
+        showToast('Elem véglegesen törölve.');
+    } else {
+        if (!confirm(`A Lomtárba helyezed ezt: ${entry.name}?`)) return;
+        for (const id of ids) {
+            const item = fmEntries.find(candidate => candidate.id === id);
+            if (item) { item.deletedAt = new Date().toISOString(); await fmSaveEntry(item); }
+        }
+        showToast('Elem a Lomtárba helyezve.');
+    }
+    fmSelectedEntryId = null;
+    await fmRender();
+}
+
+async function fmRestoreSelected() {
+    if (!fmTrashMode) return;
+    const entry = fmEntries.find(item => item.id === fmSelectedEntryId && item.deletedAt);
+    if (!entry) { showToast('Válassz ki egy elemet a visszaállításhoz.'); return; }
+    for (const id of fmGetSubtreeIds(entry.id)) {
+        const item = fmEntries.find(candidate => candidate.id === id);
+        if (item) { delete item.deletedAt; await fmSaveEntry(item); }
+    }
+    fmSelectedEntryId = null;
+    await fmRender();
+    showToast('Elem visszaállítva.');
+}
+
+async function fmCopySelected() {
+    if (fmTrashMode) return;
+    const source = fmEntries.find(item => item.id === fmSelectedEntryId && !item.deletedAt);
+    if (!source) { showToast('Előbb válassz ki egy fájlt vagy mappát.'); return; }
+    const subtree = fmGetSubtreeIds(source.id).map(id => fmEntries.find(item => item.id === id)).filter(Boolean);
+    const idMap = new Map(subtree.map(item => [item.id, fmNewId()]));
+    const rootName = 'Másolat - ' + source.name;
+    if (fmEntries.some(item => !item.deletedAt && item.parentId === fmCurrentFolderId && item.name.toLowerCase() === rootName.toLowerCase())) {
+        showToast('Már létezik ilyen nevű másolat ebben a mappában.');
+        return;
+    }
+    for (const item of subtree) {
+        const clone = {
+            ...item,
+            id: idMap.get(item.id),
+            parentId: item.id === source.id ? fmCurrentFolderId : idMap.get(item.parentId),
+            name: item.id === source.id ? rootName : item.name,
+            createdAt: new Date().toISOString()
+        };
+        delete clone.deletedAt;
+        await fmSaveEntry(clone);
+    }
+    await fmRender();
+    showToast('Másolat létrehozva: ' + rootName);
+}
+
+async function fmMoveSelected() {
+    if (fmTrashMode) return;
+    const entry = fmEntries.find(item => item.id === fmSelectedEntryId && !item.deletedAt);
+    if (!entry) { showToast('Előbb válassz ki egy fájlt vagy mappát.'); return; }
+    const targetValue = document.getElementById('fmMoveTarget').value;
+    if (!targetValue) { showToast('Válaszd ki az áthelyezés célmappáját.'); return; }
+    const targetId = targetValue === '__root__' ? null : targetValue;
+    if (targetId === entry.parentId) { showToast('Az elem már ebben a mappában van.'); return; }
+    if (entry.type === 'folder' && targetId) {
+        let parentId = targetId;
+        while (parentId) {
+            if (parentId === entry.id) { showToast('Egy mappát nem helyezhetsz át saját almappájába.'); return; }
+            parentId = fmEntries.find(item => item.id === parentId)?.parentId || null;
+        }
+    }
+    if (fmEntries.some(item => item.id !== entry.id && !item.deletedAt && item.parentId === targetId && item.name.toLowerCase() === entry.name.toLowerCase())) {
+        showToast('A célmappában már van ilyen nevű elem.');
+        return;
+    }
+    entry.parentId = targetId;
+    await fmSaveEntry(entry);
+    document.getElementById('fmMoveTarget').value = '';
+    fmSelectedEntryId = null;
+    await fmRender();
+    showToast('Elem áthelyezve.');
+}
+
+async function fmToggleTrash(force) {
+    fmTrashMode = typeof force === 'boolean' ? force : !fmTrashMode;
+    fmCurrentFolderId = null;
+    fmSelectedEntryId = null;
+    await fmRender();
+}
+
+function fmDownloadEntry(entry) {
+    const blob = entry.content instanceof Blob ? entry.content : new Blob([entry.content || ''], { type: entry.mime || 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = entry.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function openFileManager() {
+    activatePanel('files');
+    if (!fmDatabase && !fmEntries.length) await fmInitializeStorage();
+    else await fmRender();
+    if (fmTrashMode) await fmToggleTrash(false);
+}
+
+async function openTrash() {
+    await openFileManager();
+    await fmToggleTrash(true);
+}

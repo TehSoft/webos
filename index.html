@@ -5,30 +5,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TehOS WE</title>
+    <meta name="theme-color" content="#100b10">
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" type="text/css" href="styles/main.css">
 </head>
 
 <body>
 
-<div class="system-overlay lock-screen active" id="lockScreen">
-    <div class="lock-card">
-        <div class="lock-avatar">🐶</div>
-        <div class="lock-user">Felhasználó</div>
-        <div class="lock-sub">TehOS Web Edition · Zárolva</div>
-        <button type="button" class="lock-unlock-btn" onclick="unlockSystem()">Belépés</button>
+    <div class="system-overlay lock-screen active" id="lockScreen">
+        <div class="lock-card">
+            <div class="lock-avatar">🐶</div>
+            <div class="lock-user">Felhasználó</div>
+            <div class="lock-sub">TehOS Web Edition · Zárolva</div>
+            <button type="button" class="lock-unlock-btn" onclick="unlockSystem()">Belépés</button>
+        </div>
     </div>
-</div>
 
 
-<div class="system-overlay shutdown-screen" id="shutdownScreen">
-    <div class="shutdown-msg">
-        <div style="font-size: 32px; margin-bottom: 12px; opacity: 0.5;">⏻</div>
-        <div>A TehOS WE leállt.</div>
-        <div style="font-size: 12px; color: #555560; margin-top: 6px;">Nyomj F5-öt az újraindításhoz.</div>
+    <div class="system-overlay shutdown-screen" id="shutdownScreen">
+        <div class="shutdown-msg">
+            <div style="font-size: 32px; margin-bottom: 12px; opacity: 0.5;">⏻</div>
+            <div>A TehOS WE leállt.</div>
+            <div style="font-size: 12px; color: #555560; margin-top: 6px;">Nyomj F5-öt az újraindításhoz.</div>
+        </div>
     </div>
-</div>
 
-    <div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>
+    <div class="toast-stack" id="toastStack" role="status" aria-live="polite" aria-atomic="false"></div>
 
     <div class="main-stage" id="mainStage">
         <canvas id="matrixCanvas" class="matrix-screensaver" onclick="stopMatrixRain()"></canvas>
@@ -43,7 +45,7 @@
                     <div class="desktop-icon-box">⌨️</div>
                     <div class="desktop-icon-name">Terminál</div>
                 </div>
-                <div class="desktop-icon" onclick="showToast('A Lomtár jelenleg üres.')">
+                <div class="desktop-icon" onclick="openTrash()">
                     <div class="desktop-icon-box">🗑️</div>
                     <div class="desktop-icon-name">Lomtár</div>
                 </div>
@@ -300,8 +302,8 @@
                 </div>
             </div>
             <div class="embed-frame-wrapper">
-                <iframe class="embed-iframe" id="embedFrame" title="Beépített webböngésző" loading="lazy" referrerpolicy="no-referrer"
-                    src="https://www.google.com/webhp?igu=1" allowfullscreen></iframe>
+                <iframe class="embed-iframe" id="embedFrame" title="Beépített webböngésző" loading="lazy"
+                    referrerpolicy="no-referrer" src="https://www.google.com/webhp?igu=1" allowfullscreen></iframe>
             </div>
         </div>
 
@@ -351,6 +353,105 @@
     </div>
 
 
+    <div class="content-panel system-app-panel" id="panel-settings">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 class="panel-title">⚙️ Beállítások</h2>
+                <span class="panel-badge">Személyre szabás</span>
+            </div>
+        </div>
+        <div class="settings-layout">
+            <section class="system-card">
+                <h3>Felhasználó</h3>
+                <label class="system-field">Megjelenített név
+                    <input id="settingsUserName" type="text" maxlength="32" autocomplete="off"
+                        placeholder="Felhasználó">
+                </label>
+            </section>
+            <section class="system-card">
+                <h3>Megjelenés</h3>
+                <label class="system-field">Színséma
+                    <select id="settingsTheme">
+                        <option value="red">Sötétvörös</option>
+                        <option value="matrix">Mátrixzöld</option>
+                    </select>
+                </label>
+                <label class="system-field">Háttér
+                    <select id="settingsWallpaper">
+                        <option value="default">TehOS alapértelmezett</option>
+                        <option value="plain">Egyszínű sötét</option>
+                        <option value="grid">Sötét rács</option>
+                    </select>
+                </label>
+                <label class="system-check"><input id="settingsAnimations" type="checkbox"> Animációk
+                    engedélyezése</label>
+            </section>
+            <section class="system-card">
+                <h3>Asztal és rendszer</h3>
+                <label class="system-check"><input id="settingsShowClock" type="checkbox"> Asztali óra
+                    megjelenítése</label>
+                <label class="system-field">Képernyővédő indítása tétlenség után
+                    <select id="settingsIdleTimeout">
+                        <option value="60000">1 perc</option>
+                        <option value="180000">3 perc</option>
+                        <option value="300000">5 perc</option>
+                        <option value="600000">10 perc</option>
+                        <option value="0">Kikapcsolva</option>
+                    </select>
+                </label>
+                <p class="system-hint">A beállítások ezen a böngészőn tárolódnak.</p>
+            </section>
+            <div class="system-actions">
+                <button class="system-button primary" type="button" onclick="saveSystemSettings()">Beállítások
+                    mentése</button>
+                <button class="system-button" type="button" onclick="resetSystemSettings()">Alapértékek</button>
+                <button class="system-button" id="installPwaButton" type="button" hidden onclick="installTehOS()">📲
+                    TehOS telepítése</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-panel system-app-panel" id="panel-files">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 class="panel-title">📁 TehOS Fájlkezelő</h2>
+                <span class="panel-badge" id="fmStorageStatus">Virtuális tárhely</span>
+            </div>
+        </div>
+        <div class="fm-toolbar">
+            <button class="system-button fm-normal-action" id="fmNewFolderBtn" type="button"
+                onclick="fmCreateFolder()">📁 Új mappa</button>
+            <button class="system-button fm-normal-action" id="fmNewFileBtn" type="button"
+                onclick="fmCreateTextFile()">📄 Új szövegfájl</button>
+            <button class="system-button fm-normal-action" id="fmUploadBtn" type="button"
+                onclick="document.getElementById('fmUploadInput').click()">⬆ Fájl importálása</button>
+            <input id="fmUploadInput" type="file" multiple hidden onchange="fmImportFiles(event)">
+            <button class="system-button fm-normal-action" type="button" onclick="fmCopySelected()">Másolás</button>
+            <select class="fm-move-target fm-normal-action" id="fmMoveTarget" aria-label="Áthelyezés célmappája">
+                <option value="">Célmappa…</option>
+            </select>
+            <button class="system-button fm-normal-action" type="button" onclick="fmMoveSelected()">Áthelyezés</button>
+            <button class="system-button" id="fmTrashToggle" type="button" onclick="fmToggleTrash()">🗑 Lomtár</button>
+            <button class="system-button primary" id="fmRestoreBtn" type="button" hidden
+                onclick="fmRestoreSelected()">Visszaállítás</button>
+            <button class="system-button danger" id="fmDeleteBtn" type="button"
+                onclick="fmDeleteSelected()">Törlés</button>
+        </div>
+        <div class="fm-breadcrumb" id="fmBreadcrumb">Ez a gép</div>
+        <div class="fm-layout">
+            <div class="fm-file-list" id="fmFileList" aria-label="Fájlok és mappák">
+                <div class="fm-empty">A fájlok betöltése…</div>
+            </div>
+            <section class="fm-preview" id="fmPreview">
+                <div class="fm-preview-empty">
+                    <span>📂</span>
+                    <strong>Válassz ki egy fájlt</strong>
+                    <small>A fájl részletei itt jelennek meg.</small>
+                </div>
+            </section>
+        </div>
+    </div>
+
     <div class="fullscreen-start" id="fullscreenStart">
         <div class="fs-top-bar">
             <div class="fs-search-wrap">
@@ -365,6 +466,16 @@
                 <div>
                     <div class="fs-category-title">Rendszer & Alkalmazások</div>
                     <div class="fs-app-grid">
+                        <div class="fs-app-card" data-search="beállítások settings testreszabás rendszer"
+                            onclick="activatePanel('settings'); closeStartMenu();">
+                            <span class="fs-app-icon">⚙️</span><span class="fs-app-name">Beállítások</span><span
+                                class="fs-app-sub">Rendszer és megjelenés</span>
+                        </div>
+                        <div class="fs-app-card" data-search="fájlkezelő fájlok mappák file manager"
+                            onclick="openFileManager(); closeStartMenu();">
+                            <span class="fs-app-icon">📁</span><span class="fs-app-name">Fájlkezelő</span><span
+                                class="fs-app-sub">Virtuális tárhely</span>
+                        </div>
                         <div class="fs-app-card" data-search="asztal kezdőlap ikonok"
                             onclick="clearPanels(); closeStartMenu();">
                             <span class="fs-app-icon">🖥️</span>
@@ -435,8 +546,8 @@
                             <span class="fs-app-sub">Rajzstúdió</span>
                         </div>
 
-                        <div class="fs-app-card" data-search="lomtár törlés"
-                            onclick="showToast('A Lomtár jelenleg üres.'); closeStartMenu();">
+                        <div class="fs-app-card" data-search="lomtár törlés visszaállítás"
+                            onclick="openTrash(); closeStartMenu();">
                             <span class="fs-app-icon">🗑️</span>
                             <span class="fs-app-name">Lomtár</span>
                             <span class="fs-app-sub">Üres</span>
@@ -464,6 +575,12 @@
                             <span class="fs-app-icon">📚</span>
                             <span class="fs-app-name">Wikipedia</span>
                             <span class="fs-app-sub">Enciklopédia</span>
+                        </div>
+                        <div class="fs-app-card" data-search="web dashers tehsoft játékok webes alkalmazások"
+                            onclick="openEmbed('Internet Archive', 'https://tehsoft.github.io/web-dashers'); closeStartMenu();">
+                            <span class="fs-app-icon">🕹️</span>
+                            <span class="fs-app-name">Web Dashers</span>
+                            <span class="fs-app-sub">Web Dashers játék</span>
                         </div>
                         <div class="fs-app-card" data-search="archívum archive internet"
                             onclick="openEmbed('Internet Archive', 'https://archive.org'); closeStartMenu();">
@@ -515,6 +632,29 @@
         </div>
     </div>
 
+    <section class="quick-panel" id="quickPanel" aria-label="Gyorsbeállítások és értesítések" aria-hidden="true">
+        <div class="quick-panel-header">
+            <div><strong>Gyorsbeállítások</strong><small id="quickPanelDate"></small></div><button type="button"
+                class="quick-close" onclick="toggleQuickPanel(false)" aria-label="Bezárás">×</button>
+        </div>
+        <div class="quick-toggles">
+            <button type="button" class="quick-toggle" id="quickThemeBtn" onclick="toggleThemeHue()">🎨<span>Téma
+                    váltása</span></button>
+            <button type="button" class="quick-toggle" id="quickDndBtn" onclick="toggleDoNotDisturb()">🔔<span>Ne
+                    zavarjanak: ki</span></button>
+            <button type="button" class="quick-toggle"
+                onclick="activatePanel('settings'); toggleQuickPanel(false); closeStartMenu();">⚙️<span>Beállítások</span></button>
+        </div>
+        <label class="quick-volume">🔊 Hangerő <input id="quickVolume" type="range" min="0" max="100" value="72"
+                oninput="setQuickVolume(this.value)"></label>
+        <div class="quick-status"><span>Hálózat</span><strong id="quickNetworkStatus">Ellenőrzés…</strong></div>
+        <div class="quick-notifications-header"><strong>Értesítések</strong><button type="button"
+                onclick="clearNotifications()">Törlés</button></div>
+        <div class="quick-notifications" id="notificationList">
+            <div class="quick-empty">Még nincsenek értesítések.</div>
+        </div>
+    </section>
+
     <aside class="right-taskbar">
         <div class="top-controls">
             <div class="top-controls-buttons" id="windowControls">
@@ -544,6 +684,8 @@
         <div class="bottom-dock">
             <div class="tray-section">
                 <div class="small-icons-row">
+                    <button class="small-icon" type="button" title="Értesítések és gyorsbeállítások"
+                        aria-label="Értesítések és gyorsbeállítások" onclick="toggleQuickPanel()">☷</button>
                     <span class="small-icon" title="Hangjelzés" onclick="playRetroChime()">🔊</span>
                     <span class="small-icon" title="Hálózat"
                         onclick="showToast('Helyi kapcsolat: Csatlakoztatva')">🖧</span>
@@ -571,6 +713,9 @@
     <script src="scripts/apps/paint.js" defer></script>
     <script src="scripts/apps/snake.js" defer></script>
     <script src="scripts/apps/terminal.js" defer></script>
+    <script src="scripts/apps/system.js" defer></script>
+    <script src="scripts/apps/file-manager.js" defer></script>
+    <script src="scripts/pwa.js" defer></script>
 </body>
 
 </html>

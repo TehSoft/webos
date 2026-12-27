@@ -6,6 +6,7 @@
 @import url('apps/paint.css');
 @import url('apps/snake.css');
 @import url('apps/terminal.css');
+@import url('apps/system.css');
 
 * {
     box-sizing: border-box;
@@ -985,30 +986,6 @@ body.matrix-mode .embed-iframe {
     color: #FFFFFF;
 }
 
-.toast-msg {
-    position: fixed;
-    top: 24px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-20px);
-    background: rgba(20, 20, 26, 0.92);
-    border: 1px solid rgba(255, 23, 68, 0.5);
-    color: #FFFFFF;
-    padding: 10px 20px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 500;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    z-index: 1200;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-}
-
-.toast-msg.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
 /* Kijelentkezés (Zárolás) és Kikapcsolás képernyők */
 .system-overlay {
     position: fixed;
@@ -1112,3 +1089,19 @@ body.matrix-mode .embed-iframe {
         opacity: 0.15;
     }
 }
+/* Toast stack overrides legacy notification positioning. */
+.toast-msg {
+    position: relative;
+    top: auto; left: auto;
+    width: 100%;
+    transform: translateY(-12px) scale(.98);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .22s ease, transform .22s ease;
+}
+.toast-msg.show { opacity: 1; transform: translateY(0) scale(1); }
+.content-panel { resize: both; min-width: 320px; min-height: 220px; max-width: calc(100vw - 58px); }
+.content-panel.maximized { resize: none; }
+
+.system-app-panel { min-width: min(360px, calc(100vw - 58px)); }
+@media (max-width: 460px) { .system-app-panel { min-width: calc(100vw - 58px); } }

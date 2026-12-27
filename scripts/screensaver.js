@@ -1,6 +1,11 @@
 let matrixInterval = null;
 let idleTimer = null;
-const IDLE_TIMEOUT_MS = 60 * 1000; // 1 perc (60 000 ms)
+let idleTimeoutMs = 60 * 1000; // Alapértelmezés: 1 perc
+
+function configureIdleTimeout(value) {
+    idleTimeoutMs = Math.max(0, Number(value) || 0);
+    resetIdleTimer();
+}
 
 function startMatrixRain() {
     const canvas = document.getElementById('matrixCanvas');
@@ -53,6 +58,7 @@ function stopMatrixRain() {
 
 function resetIdleTimer() {
     clearTimeout(idleTimer);
+    if (idleTimeoutMs <= 0) return;
     const canvas = document.getElementById('matrixCanvas');
     if (canvas && canvas.classList.contains('active')) {
         stopMatrixRain();
@@ -60,7 +66,7 @@ function resetIdleTimer() {
     }
     idleTimer = setTimeout(() => {
         startMatrixRain();
-    }, IDLE_TIMEOUT_MS);
+    }, idleTimeoutMs);
 }
 
 ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(evt => {

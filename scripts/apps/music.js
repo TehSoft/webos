@@ -79,6 +79,8 @@ function seekMusic(value) {
 
 function setMusicVolume(value) {
     musicAudio.volume = Math.max(0, Math.min(1, Number(value) / 100));
+    const quickSlider = document.getElementById('quickVolume');
+    if (quickSlider) quickSlider.value = String(value);
     musicAudio.muted = false;
 }
 
