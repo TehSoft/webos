@@ -72,16 +72,6 @@ Mivel a projekt tisztán **HTML, CSS és Vanilla JavaScript** alapokra épül (k
 
 ---
 
-## 🧪 Gyors ellenőrzés
-
-A JavaScript fájlok szintaktikai ellenőrzése és az alap kifejezésfeldolgozó / TehScript / számológép tesztek Node.js-szel futtathatók:
-
-```bash
-node tests/smoke.test.cjs
-```
-
----
-
 ## 📄 Licenc
 
 Ez a projekt a **GNU General Public License v3.0 (GPLv3)** licenc alatt érhető el – részletekért lásd a [LICENSE](LICENSE) fájlt.
