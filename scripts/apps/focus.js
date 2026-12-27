@@ -4,7 +4,7 @@ let focusRemaining = focusDurations.focus;
 let focusTimerInterval = null;
 let focusEndAt = null;
 let focusRunning = false;
-let focusSessionsCompleted = Number(localStorage.getItem('modern_xp_focus_sessions') || 0);
+let focusSessionsCompleted = Math.max(0, Number(safeStorageGet('modern_xp_focus_sessions', '0')) || 0);
 
 function updateFocusDisplay() {
     const minutes = Math.floor(focusRemaining / 60).toString().padStart(2, '0');
@@ -59,7 +59,7 @@ function startFocusTimer() {
             focusRunning = false;
             if (focusMode === 'focus') {
                 focusSessionsCompleted += 1;
-                localStorage.setItem('modern_xp_focus_sessions', String(focusSessionsCompleted));
+                safeStorageSet('modern_xp_focus_sessions', focusSessionsCompleted);
             }
             updateFocusDisplay();
             showToast(focusMode === 'focus' ? 'Fókuszkör kész! Jöhet egy kis pihenő.' : 'A pihenő véget ért.');

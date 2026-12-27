@@ -33,7 +33,7 @@ function runCommand(rawCmd) {
     termHistory.push(trimmed);
     termHistoryIdx = termHistory.length;
 
-    const parts = trimmed.split(' ');
+    const parts = trimmed.split(/\s+/);
     const cmd = parts[0].toLowerCase();
     const arg = parts.slice(1).join(' ');
 
@@ -45,7 +45,7 @@ function runCommand(rawCmd) {
                 '  neofetch      - Rendszerinformációk megjelenítése\n' +
                 '  matrix        - Képernyővédő indítása\n' +
                 '  theme         - Váltás a piros és mátrixzöld téma között\n' +
-                '  open [app]    - Alkalmazás indítása (snake, music, focus, notepad, computer)\n' +
+                '  open [app]    - Alkalmazás indítása (calculator, paint, tehscript, snake, music, focus, notepad, computer)\n' +
                 '  date          - Aktuális dátum és idő\n' +
                 '  echo [szöveg] - Szöveg kiírása\n' +
                 '  clear         - Képernyő törlése\n' +
@@ -95,17 +95,21 @@ function runCommand(rawCmd) {
 
         case 'open':
             const appMap = {
+                calculator: () => activatePanel('calculator'),
+                paint: () => openPaintPanel(),
+                tehscript: () => openTehScript(),
                 snake: () => openSnakePanel(),
                 music: () => activatePanel('music'),
                 focus: () => activatePanel('focus'),
                 notepad: () => activatePanel('notepad'),
-                computer: () => activatePanel('myComputer')
+                computer: () => activatePanel('myComputer'),
+                terminal: () => activatePanel('terminal')
             };
             if (appMap[arg.toLowerCase()]) {
                 appMap[arg.toLowerCase()]();
                 printTerm('Indítás: ' + arg + '...');
             } else {
-                printTerm('Ismeretlen alkalmazás. Próbáld: snake, music, focus, notepad, computer');
+                printTerm('Ismeretlen alkalmazás. Elérhető: calculator, paint, tehscript, snake, music, focus, notepad, computer, terminal.');
             }
             break;
 

@@ -8,6 +8,8 @@
     <link rel="stylesheet" type="text/css" href="styles/main.css">
 </head>
 
+<body>
+
 <div class="system-overlay lock-screen active" id="lockScreen">
     <div class="lock-card">
         <div class="lock-avatar">🐶</div>
@@ -26,9 +28,7 @@
     </div>
 </div>
 
-<body>
-
-    <div class="toast-msg" id="toastMsg"></div>
+    <div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>
 
     <div class="main-stage" id="mainStage">
         <canvas id="matrixCanvas" class="matrix-screensaver" onclick="stopMatrixRain()"></canvas>
@@ -300,8 +300,8 @@
                 </div>
             </div>
             <div class="embed-frame-wrapper">
-                <iframe class="embed-iframe" id="embedFrame" src="https://www.google.com/webhp?igu=1"
-                    allowfullscreen></iframe>
+                <iframe class="embed-iframe" id="embedFrame" title="Beépített webböngésző" loading="lazy" referrerpolicy="no-referrer"
+                    src="https://www.google.com/webhp?igu=1" allowfullscreen></iframe>
             </div>
         </div>
 
@@ -561,6 +561,7 @@
             </button>
         </div>
     </aside>
+    <script src="scripts/expression.js" defer></script>
     <script src="scripts/core.js" defer></script>
     <script src="scripts/screensaver.js" defer></script>
     <script src="scripts/tehscript.js" defer></script>

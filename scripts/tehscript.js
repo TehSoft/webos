@@ -118,52 +118,13 @@ function readTehConsoleInput(promptText) {
 }
 
 function evalTehExpr(expr, vars) {
-    const trimmed = expr.trim();
-    if (!trimmed) throw new Error('Üres kifejezés');
-
-    // 1. String literálok ideiglenes kiemelése
-    const stringLiterals = [];
-    let tokenized = trimmed.replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, (match) => {
-        const id = `__STR_${stringLiterals.length}__`;
-        stringLiterals.push(match);
-        return id;
-    });
-
-    // 2. random(min, max) feloldása
-    tokenized = tokenized.replace(/\brandom\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, (_, minExpr, maxExpr) => {
-        const min = Math.ceil(Number(evalTehExpr(minExpr, vars)));
-        const max = Math.floor(Number(evalTehExpr(maxExpr, vars)));
-        if (!Number.isFinite(min) || !Number.isFinite(max)) {
-            throw new Error('A random() csak számokat fogad el.');
-        }
-        return Math.floor(Math.random() * (max - min + 1)) + min;
-    });
-
-    // 3. Változók és logikai literálok behelyettesítése
-    tokenized = tokenized.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g, (name) => {
-        if (name.startsWith('__STR_')) return name;
-        if (name === 'true' || name === 'false') return name;
-        if (Object.prototype.hasOwnProperty.call(vars, name)) {
-            return JSON.stringify(vars[name]);
-        }
-        throw new Error(`Ismeretlen változó: "${name}"`);
-    });
-
-    // 4. Tiltott karakterek ellenőrzése (stringeken kívül)
-    if (/[^0-9+\-*/%().<>=!&|\s_a-zA-Z]/.test(tokenized)) {
-        throw new Error(`Érvénytelen kifejezés: ${expr}`);
-    }
-
-    // 5. String literálok visszahelyezése
-    const finalExpr = tokenized.replace(/__STR_(\d+)__/g, (_, idx) => stringLiterals[Number(idx)]);
-
-    return Function('"use strict"; return (' + finalExpr + ')')();
+    return evaluateSafeExpression(expr, vars);
 }
 
 const tehSleep = ms => new Promise(res => setTimeout(res, ms));
 
 async function executeTehScript(code) {
-    const vars = {};
+    const vars = Object.create(null);
     const lines = code.split('\n');
 
     function findBlockBounds(startIdx, endIdx, allowElse) {
@@ -285,23 +246,31 @@ async function executeTehScript(code) {
                 const target = raw.slice(5).trim().toLowerCase();
                 if (target === 'snake') openSnakePanel();
                 else if (target === 'terminal') openTerminal();
-                else activatePanel(target);
-            } else if (/^[a-zA-Z_][a-zA-Z0-9_]\s=/.test(raw)) {
-                // Létező változó módosítása def nélkül (pl. tipp = 5)
-                const eqIdx = raw.indexOf('=');
-                const varName = raw.slice(0, eqIdx).trim();
-                if (!Object.prototype.hasOwnProperty.call(vars, varName)) {
-                    throw new Error('Nem létező változó(${ i + 1}. sor): "${varName}"(használd a "def" kulcsszót)');
+                else if (target === 'paint') openPaintPanel();
+                else if (target === 'tehscript') openTehScript();
+                else if (target === 'computer') activatePanel('myComputer');
+                else if (panelElement(target)) activatePanel(target);
+                else throw new Error(`Ismeretlen alkalmazás a(z) ${i + 1}. sorban: "${target}"`);
+            } else {
+                // Meglévő változó módosítása def nélkül (pl. score = score + 1).
+                // A negatív szám és az összehasonlító operátorok nem számítanak értékadásnak.
+                const assignment = raw.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=(?!=)\s*(.+)$/);
+                if (assignment) {
+                    const varName = assignment[1];
+                    if (!Object.prototype.hasOwnProperty.call(vars, varName)) {
+                        throw new Error(`Nem létező változó (${i + 1}. sor): "${varName}". Használd előbb a "def" kulcsszót.`);
+                    }
+                    vars[varName] = evalTehExpr(assignment[2], vars);
+                } else {
+                    throw new Error(`Ismeretlen utasítás (${i + 1}. sor): ${raw}`);
+                }
             }
-            vars[varName] = evalTehExpr(raw.slice(eqIdx + 1).trim(), vars);
-        } else {
-            throw new Error('Ismeretlen utasítás(${ i + 1}. sor): ${ raw }');
+            i++;
+        }
+        return null;
     }
-    i++;
-}
-return null;
-}
-await runBlock(0, lines.length - 1);
+
+    await runBlock(0, lines.length - 1);
 }
 async function runTehScriptEditor() {
     if (tehScriptRunning) {

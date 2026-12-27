@@ -10,6 +10,24 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
+function safeStorageGet(key, fallback = '') {
+    try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : value;
+    } catch (error) {
+        return fallback;
+    }
+}
+
+function safeStorageSet(key, value) {
+    try {
+        localStorage.setItem(key, String(value));
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
+
 let toastTimer = null;
 function showToast(msg) {
     const el = document.getElementById('toastMsg');
@@ -21,17 +39,17 @@ function showToast(msg) {
 
 const notepadArea = document.getElementById('notepadArea');
 const fsQuickNote = document.getElementById('fsQuickNote');
-const savedNote = localStorage.getItem('modern_xp_note') || '';
+const savedNote = safeStorageGet('modern_xp_note', '');
 notepadArea.value = savedNote;
 fsQuickNote.value = savedNote;
 
 notepadArea.addEventListener('input', () => {
-    localStorage.setItem('modern_xp_note', notepadArea.value);
+    safeStorageSet('modern_xp_note', notepadArea.value);
     fsQuickNote.value = notepadArea.value;
 });
 
 fsQuickNote.addEventListener('input', () => {
-    localStorage.setItem('modern_xp_note', fsQuickNote.value);
+    safeStorageSet('modern_xp_note', fsQuickNote.value);
     notepadArea.value = fsQuickNote.value;
 });
 
@@ -196,13 +214,31 @@ function openEmbed(title, url) {
 function loadCustomEmbedUrl() {
     let url = document.getElementById('embedUrlInput').value.trim();
     if (!url) return;
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-        if (url.includes('.') && !url.includes(' ')) {
+
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
+        if (/^[^\s.]+\.[^\s]+$/.test(url)) {
             url = 'https://' + url;
+        } else if (!url.includes(' ') && /^[a-z][a-z0-9+.-]*:/i.test(url)) {
+            showToast('Csak HTTP és HTTPS címek nyithatók meg.');
+            return;
         } else {
             url = 'https://www.google.com/search?igu=1&q=' + encodeURIComponent(url);
         }
     }
+
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(url);
+    } catch (error) {
+        showToast('Érvénytelen webcím.');
+        return;
+    }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
+        showToast('Csak biztonságos HTTP/HTTPS webcím használható.');
+        return;
+    }
+
+    url = parsedUrl.href;
     document.getElementById('embedTitle').textContent = '🌐 Web';
     document.getElementById('embedUrlInput').value = url;
     document.getElementById('embedFrame').src = url;
@@ -306,6 +342,15 @@ function playRetroChime() {
         });
     } catch (e) { }
 }
+
+// Clicking any open window should bring it to the front, not only its title bar.
+document.querySelectorAll('.content-panel').forEach(panel => {
+    panel.addEventListener('pointerdown', () => {
+        if (panel.classList.contains('active') && !panel.classList.contains('minimized')) {
+            focusPanel(panel.id.replace(/^panel-/, ''));
+        }
+    });
+});
 
 let dragState = null;
 document.querySelectorAll('.content-panel .panel-header').forEach(header => {
