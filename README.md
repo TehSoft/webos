@@ -1,4 +1,4 @@
-# 🖥️ TehOS WE 1.2 (Web Edition)
+# 🖥️ TehOS WE 1.3 (Web Edition)
 
 Modern, böngészőben futó asztali környezet és ablakkezelő, amely a klasszikus asztali rendszerek hangulatát ötvözi a minimalista, sötét móddal és testreszabható színvilággal.
 
@@ -11,13 +11,23 @@ Modern, böngészőben futó asztali környezet és ablakkezelő, amely a klassz
 * **Ablakkezelés:** Mozgatható, átméretezhető, kis méretre helyezhető, maximalizálható és bezárható ablakok, élő tálcakezeléssel, ablakváltással és bal/jobb oldali rögzítéssel.
 * **Teljes képernyős alkalmazásindító (Start menü):** Azonnali élő keresővel a belső alkalmazásokhoz, közvetlen Google-kereséssel (`Enter`), rendszerállapot-kijelzővel és gyorsjegyzettel.
 * **Rendszerállapot és energiaellátás:** Indításkori bejelentkező képernyő, zárolás, kikapcsolási képernyő, valamint 1 perc tétlenség után automatikusan induló **Mátrix digitális eső képernyővédő**.
-* **Dinamikus témaváltás:** Egyetlen kattintással váltható sötétvörös és mátrixzöld színvilág (színkorrekcióval a beágyazott weboldalakhoz).
-* **Új rendszeralkalmazások (v1.2):**
+* **Témakezelés:** öt színséma (TehOS Classic, Mátrix, Óceán, Ibolya, Borostyán), egyedi kiemelőszín és témánként illeszkedő háttér.
+* **Rendszeralkalmazások (v1.2 óta):**
   * ⚙️ **Beállítások:** felhasználónév, színséma, háttér, animációk, asztali óra és képernyővédő-időzítés testreszabása.
   * 📁 **TehOS Fájlkezelő:** virtuális mappák és fájlok, létrehozás, átnevezés, másolás, áthelyezés, Lomtár és visszaállítás, szöveges fájlok szerkesztése, importálás és letöltés. Elsődlegesen IndexedDB-t használ; ha ez nem érhető el, korlátozott tartalék módba vált.
   * 🔔 **Gyorsbeállítások és értesítési központ:** Ne zavarjanak mód, hangerő, hálózati állapot és értesítési előzmények.
-  * 🕹️ **Web Dashers:** közvetlen Start-menü parancsikon a TehSoft Web Dashers oldalára.
+  * 🕹️ **Web Dashers:** Start-menüből saját TehOS-ablakban nyitható meg a beágyazott böngészőkomponenssel.
 * **PWA és offline mód:** HTTPS-en vagy localhoston telepíthető, és első betöltés után a statikus alkalmazásfájlokat gyorsítótárazza.
+* **Új 1.3-as rendszeralkalmazások:**
+  * 📊 **Feladatkezelő:** megnyitott TehOS-ablakok listája, előtérbe hozás és bezárás. A memória-/hardveradatok csak ott jelennek meg, ahol a böngésző hozzáférést biztosít.
+  * 🗒️ **Notes Pro:** több, automatikusan mentett helyi jegyzet, keresés és Markdown-export.
+  * 🧾 **Error Logger:** JavaScript-hibák és nem kezelt Promise-elutasítások naplózása és JSON-exportja.
+  * 🕹️ **Web Dashers alkalmazásablak:** a játék külön TehOS-ablakban, a beépített iframe-megjelenítőn keresztül indul. A weboldal saját beágyazási szabályai továbbra is érvényesek.
+* **Fejlettebb rendszerbeállítások:** öt témaváltozat, egyedi kiemelőszín, áttetszőség, rendszerhangok, hangerő.
+* **Ablakkezelő 2.0:** a maximalizált ablak a jobb oldali dokkig tölti ki a használható területet; bal/jobb rögzítés viewport-mérethez igazítva, natív átméretezéssel és Alt+Tab váltással.
+* **Asztal 2.0:** az asztali ikonok egérrel vagy érintéssel átrendezhetők, pozíciójuk helyben mentődik; a Beállításokból visszaállítható az alapelrendezés.
+* **Fájlkezelő 2.0:** név szerinti keresés, típus/dátum/méret szerinti rendezés és képelőnézet támogatott fájloknál.
+* **Hangerő és rendszerhang:** a csúszka a beépített zenelejátszó és a TehOS által generált hangjelzések hangerejét állítja. A böngésző biztonsági modellje miatt nem szabályozza más lapok vagy az operációs rendszer teljes hangerejét.
 * **Beépített alkalmazások:**
   * ⚡ **TehScript IDE:** Saját beépített programnyelv és kódszerkesztő (`def`, `print`, `input`, `random`, `if/else/end`, `repeat/end`, `repeat inf`, `sleep`, `break`, valamint rendszerhívások: `toast`, `theme`, `beep`, `open`).
   * ⌨️ **TehOS Terminál:** Parancssori felület parancselőzményekkel (`help`, `neofetch`, `theme`, `open`, `matrix`, `date`, `echo`, `clear`).
@@ -34,19 +44,17 @@ Modern, böngészőben futó asztali környezet és ablakkezelő, amely a klassz
 
 ## 📁 Projekt felépítése
 
+A projekt tisztán **HTML, CSS és Vanilla JavaScript** alapokra épül (külső keretrendszerek és build lépések nélkül):
+
 ```text
 webos/
 ├── index.html              # Fő HTML váz és ablakstruktúra
 ├── manifest.webmanifest    # PWA metaadatok
 ├── service-worker.js       # Offline gyorsítótár HTTPS/localhost környezetben
-├── MODIFICATIONS.log       # A módosított fájlok naplója
 ├── assets/
 │   └── tehos-icon.svg      # PWA ikon
 ├── LICENSE                 # GNU GPLv3 licenc
 ├── README.md               # Dokumentáció
-├── CHANGELOG.md            # Javítások összefoglalója
-├── tests/
-│   └── smoke.test.cjs      # Függőség nélküli alaptesztek
 ├── scripts/
 │   ├── expression.js      # Korlátozott kifejezésfeldolgozó a TehScripthez és a számológéphez
 │   ├── core.js             # Rendszermag, ablakkezelés, Start menü és energiaellátás
@@ -61,7 +69,8 @@ webos/
 │       ├── snake.js        # Neon Snake játék
 │       ├── terminal.js     # TehOS Terminál
 │       ├── system.js       # Beállítások, értesítések és gyorsbeállítások
-│       └── file-manager.js # Virtuális fájlkezelő
+│       ├── file-manager.js # Virtuális fájlkezelő
+│       └── productivity.js # Task Manager, Notes Pro és Error Logger
 └── styles/
     ├── main.css            # Alap elrendezés, tálca, Start menü és témák
     ├── screensaver.css     # Képernyővédő stílusa
@@ -73,14 +82,13 @@ webos/
         ├── paint.css
         ├── snake.css
         ├── system.css       # Rendszeralkalmazások és értesítések
+        └── productivity.css # Produktivitási alkalmazások
         └── terminal.css
 ```
 
 ---
 
 ## 🚀 Használat és futtatás
-
-Mivel a projekt tisztán **HTML, CSS és Vanilla JavaScript** alapokra épül (külső keretrendszerek és build lépések nélkül), a normál használatához **nem kell Node.js**:
 
 1. Csomagold ki a projektet.
 2. Nyisd meg az `index.html` fájlt egy modern böngészőben.
@@ -95,7 +103,7 @@ Fejlesztői klónozáshoz:
 
 ## 🧪 Ellenőrzés
 
-A projekt átadásakor az összes JavaScript-fájl szintaktikai ellenőrzése sikeres volt, és a TehScript / kifejezésfeldolgozó / számológép smoke tesztek is lefutottak. A rendszer használatához nem szükséges Node.js; a fejlesztői automatizált teszteléshez viszont a `node tests/smoke.test.cjs` parancs használható.
+A kiadási csomag elkészítésekor az összes JavaScript-fájl Node.js szintaktikai ellenőrzése sikeres volt. A HTML helyi hivatkozásai, a manifest JSON-szerkezete, a service worker gyorsítótárlistája és a CSS-fájlok szintaxisa szintén ellenőrizve lett. A Node.js kizárólag fejlesztői ellenőrzésre szolgált; a TehOS futtatásához nem szükséges.
 
 ## ⌨️ Ablakkezelési gyorsbillentyűk
 
@@ -104,6 +112,7 @@ A projekt átadásakor az összes JavaScript-fájl szintaktikai ellenőrzése si
 - `Alt + ←` / `Alt + →`: az aktív ablak balra vagy jobbra rögzítése.
 - `Alt + ↑`: maximalizálás / visszaállítás.
 - Dupla kattintás az ablak címsorán: maximalizálás / visszaállítás.
+- Az asztali ikonok egérrel vagy érintéssel áthúzhatók; a Beállításokban visszaállítható az alapelrendezés.
 
 A böngésző biztonsági beállításaitól függően a helyi fájlhozzáférés korlátozott lehet. A Fájlkezelő ezért saját virtuális tárhelyet használ, nem böngészi szabadon a számítógép lemezét.
 

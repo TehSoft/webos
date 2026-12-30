@@ -52,7 +52,7 @@
 .tehscript-clear-btn {
     background: transparent;
     border: none;
-    color: #FF8A80;
+    color: var(--accent-bright);
     font-size: 11px;
     cursor: pointer;
 }
@@ -69,7 +69,7 @@
 }
 
 .tehscript-err {
-    color: #FF5252;
+    color: var(--accent-bright);
     font-weight: 600;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .tehscript-input-prefix {
-    color: #FF8A80;
+    color: var(--accent-bright);
     font-weight: bold;
     user-select: none;
 }

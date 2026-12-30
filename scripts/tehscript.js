@@ -248,7 +248,7 @@ async function executeTehScript(code) {
                 else if (target === 'terminal') openTerminal();
                 else if (target === 'paint') openPaintPanel();
                 else if (target === 'tehscript') openTehScript();
-                else if (target === 'computer') activatePanel('myComputer');
+                else if (target === 'computer') openMyComputer();
                 else if (panelElement(target)) activatePanel(target);
                 else throw new Error(`Ismeretlen alkalmazás a(z) ${i + 1}. sorban: "${target}"`);
             } else {

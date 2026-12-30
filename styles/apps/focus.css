@@ -19,7 +19,7 @@
 }
 
 .focus-eyebrow {
-    color: #FF8A80;
+    color: var(--accent-bright);
     text-transform: uppercase;
     letter-spacing: 2.4px;
     font-size: 10px;
@@ -33,8 +33,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 23, 68, .12), rgba(255, 23, 68, .025) 58%, transparent 70%);
-    filter: drop-shadow(0 16px 35px rgba(255, 23, 68, .14));
+    background: radial-gradient(circle, rgba(var(--accent-rgb), .12), rgba(var(--accent-rgb), .025) 58%, transparent 70%);
+    filter: drop-shadow(0 16px 35px rgba(var(--accent-rgb), .14));
 }
 
 .focus-ring svg {
@@ -117,7 +117,7 @@
     min-width: 124px;
     background: linear-gradient(135deg, #FF456B, #B9153F);
     border-color: rgba(255, 130, 153, .48);
-    box-shadow: 0 7px 22px rgba(255, 23, 68, .22), inset 0 1px rgba(255, 255, 255, .2);
+    box-shadow: 0 7px 22px rgba(var(--accent-rgb), .22), inset 0 1px rgba(255, 255, 255, .2);
 }
 
 .focus-secondary,

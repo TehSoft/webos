@@ -6,7 +6,7 @@ const musicVolume = document.getElementById('musicVolume');
 const musicStatus = document.getElementById('musicStatus');
 let currentMusicUrl = null;
 
-musicAudio.volume = 0.72;
+musicAudio.volume = Math.max(0, Math.min(1, Number(safeStorageGet('tehos_system_volume', '72')) / 100));
 
 function formatMusicTime(seconds) {
     if (!Number.isFinite(seconds)) return '0:00';
@@ -78,9 +78,8 @@ function seekMusic(value) {
 }
 
 function setMusicVolume(value) {
-    musicAudio.volume = Math.max(0, Math.min(1, Number(value) / 100));
-    const quickSlider = document.getElementById('quickVolume');
-    if (quickSlider) quickSlider.value = String(value);
+    if (typeof setQuickVolume === 'function') setQuickVolume(value);
+    else musicAudio.volume = Math.max(0, Math.min(1, Number(value) / 100));
     musicAudio.muted = false;
 }
 

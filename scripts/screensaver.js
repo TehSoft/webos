@@ -1,6 +1,47 @@
 let matrixInterval = null;
 let idleTimer = null;
 let idleTimeoutMs = 60 * 1000; // Alapértelmezés: 1 perc
+let pointerOverEmbeddedFrame = false;
+let focusedEmbeddedFrame = null;
+
+// Cross-origin iframe-ekből a szülőoldal nem olvashatja az egér- és
+// billentyűeseményeket. Amíg egy beágyazott oldal fölött van a mutató,
+// vagy az iframe fókuszban van, szüneteltetjük a tétlenségi számlálót.
+function isEmbeddedFrameActive() {
+    return pointerOverEmbeddedFrame || Boolean(focusedEmbeddedFrame);
+}
+
+function pauseIdleTimerForEmbeddedFrame() {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+}
+
+function resumeIdleTimerAfterEmbeddedFrame() {
+    if (!isEmbeddedFrameActive()) resetIdleTimer();
+}
+
+function registerEmbeddedFrameActivity() {
+    document.querySelectorAll('iframe').forEach(frame => {
+        frame.addEventListener('pointerenter', () => {
+            pointerOverEmbeddedFrame = true;
+            pauseIdleTimerForEmbeddedFrame();
+        });
+        frame.addEventListener('pointerleave', () => {
+            pointerOverEmbeddedFrame = false;
+            if (document.activeElement === frame) focusedEmbeddedFrame = frame;
+            else if (focusedEmbeddedFrame === frame) focusedEmbeddedFrame = null;
+            resumeIdleTimerAfterEmbeddedFrame();
+        });
+        frame.addEventListener('focus', () => {
+            focusedEmbeddedFrame = frame;
+            pauseIdleTimerForEmbeddedFrame();
+        });
+        frame.addEventListener('blur', () => {
+            if (focusedEmbeddedFrame === frame) focusedEmbeddedFrame = null;
+            resumeIdleTimerAfterEmbeddedFrame();
+        });
+    });
+}
 
 function configureIdleTimeout(value) {
     idleTimeoutMs = Math.max(0, Number(value) || 0);
@@ -58,6 +99,10 @@ function stopMatrixRain() {
 
 function resetIdleTimer() {
     clearTimeout(idleTimer);
+    if (isEmbeddedFrameActive()) {
+        idleTimer = null;
+        return;
+    }
     if (idleTimeoutMs <= 0) return;
     const canvas = document.getElementById('matrixCanvas');
     if (canvas && canvas.classList.contains('active')) {
@@ -73,4 +118,5 @@ function resetIdleTimer() {
     document.addEventListener(evt, resetIdleTimer, { passive: true });
 });
 
+registerEmbeddedFrameActivity();
 resetIdleTimer();

@@ -72,3 +72,11 @@
     cursor: crosshair;
     touch-action: none;
 }
+
+/* Fixed palette swatches. */
+.paint-swatch-red { background: #FF1744; }
+.paint-swatch-white { background: #FFFFFF; }
+.paint-swatch-cyan { background: #00E5FF; }
+.paint-swatch-yellow { background: #FFEA00; }
+.paint-swatch-violet { background: #D500F9; }
+.paint-swatch-eraser { background: #09090D; border-color: rgba(255,255,255,.4); }

@@ -61,20 +61,20 @@
 }
 
 .calc-btn.op {
-    color: #FF8A80;
+    color: var(--accent-bright);
     background: rgba(255, 255, 255, 0.03);
 }
 
 .calc-btn.accent {
-    color: #FF5252;
-    background: rgba(255, 23, 68, 0.14);
-    border-color: rgba(255, 23, 68, 0.3);
+    color: var(--accent-bright);
+    background: rgba(var(--accent-rgb), 0.14);
+    border-color: rgba(var(--accent-rgb), 0.3);
 }
 
 .calc-btn.equal {
     background: linear-gradient(135deg, #FF456B, #B9153F);
     border-color: rgba(255, 130, 153, 0.5);
-    box-shadow: 0 6px 18px rgba(255, 23, 68, 0.25);
+    box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.25);
 }
 
 .calc-btn.span-2 {

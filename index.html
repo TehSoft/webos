@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TehOS WE</title>
+    <title>TehOS WE 1.3</title>
     <meta name="theme-color" content="#100b10">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" type="text/css" href="styles/main.css">
+    <link rel="stylesheet" href="styles/main.css">
 </head>
 
 <body>
@@ -16,7 +16,7 @@
         <div class="lock-card">
             <div class="lock-avatar">🐶</div>
             <div class="lock-user">Felhasználó</div>
-            <div class="lock-sub">TehOS Web Edition · Zárolva</div>
+            <div class="lock-sub">TehOS Web Edition 1.3 · Zárolva</div>
             <button type="button" class="lock-unlock-btn" onclick="unlockSystem()">Belépés</button>
         </div>
     </div>
@@ -24,9 +24,9 @@
 
     <div class="system-overlay shutdown-screen" id="shutdownScreen">
         <div class="shutdown-msg">
-            <div style="font-size: 32px; margin-bottom: 12px; opacity: 0.5;">⏻</div>
+            <div class="shutdown-icon">⏻</div>
             <div>A TehOS WE leállt.</div>
-            <div style="font-size: 12px; color: #555560; margin-top: 6px;">Nyomj F5-öt az újraindításhoz.</div>
+            <div class="shutdown-hint">Nyomj F5-öt az újraindításhoz.</div>
         </div>
     </div>
 
@@ -35,17 +35,17 @@
     <div class="main-stage" id="mainStage">
         <canvas id="matrixCanvas" class="matrix-screensaver" onclick="stopMatrixRain()"></canvas>
         <div class="desktop-layer" id="desktopLayer">
-            <div class="desktop-icons-grid">
+            <div class="desktop-icons-grid" id="desktopIconsGrid">
 
-                <div class="desktop-icon" onclick="activatePanel('myComputer')">
+                <div class="desktop-icon" data-icon-id="computer" data-action="computer" role="button" tabindex="0" aria-label="Sajátgép">
                     <div class="desktop-icon-box">💻</div>
                     <div class="desktop-icon-name">Sajátgép</div>
                 </div>
-                <div class="desktop-icon" onclick="openTerminal()">
+                <div class="desktop-icon" data-icon-id="terminal" data-action="terminal" role="button" tabindex="0" aria-label="Terminál">
                     <div class="desktop-icon-box">⌨️</div>
                     <div class="desktop-icon-name">Terminál</div>
                 </div>
-                <div class="desktop-icon" onclick="openTrash()">
+                <div class="desktop-icon" data-icon-id="trash" data-action="trash" role="button" tabindex="0" aria-label="Lomtár">
                     <div class="desktop-icon-box">🗑️</div>
                     <div class="desktop-icon-name">Lomtár</div>
                 </div>
@@ -57,35 +57,33 @@
             <div class="ambient-date" id="ambientDate">2026. december 22.</div>
         </div>
 
-        <div class="content-panel" id="panel-myComputer">
+        <div class="content-panel system-app-panel computer-panel" id="panel-myComputer">
             <div class="panel-header">
                 <div class="panel-title-group">
                     <h2 class="panel-title">💻 Sajátgép</h2>
-                    <span class="panel-badge">Rendszer</span>
+                    <span class="panel-badge">TehOS virtuális meghajtó</span>
                 </div>
+                <button class="system-button" type="button" onclick="refreshMyComputerView()">↻ Frissítés</button>
             </div>
-            <div class="drive-grid">
-                <div class="drive-card" onclick="showToast('Helyi lemez (C:) - Szabad terület: 42,5 GB')">
-                    <span style="font-size: 34px;">💽</span>
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px;">Helyi lemez (C:)</div>
-                        <div style="font-size: 12px; color: #A0A0AB; margin-top: 2px;">42,5 GB szabad / 80,0 GB</div>
-                        <div class="storage-bar">
-                            <div class="storage-fill" style="width: 47%;"></div>
-                        </div>
-                    </div>
+            <p class="computer-intro">A Sajátgép a TehOS saját fájljait és felhasználói mappáit mutatja. A böngésző nem ad közvetlen hozzáférést a számítógép teljes lemezéhez.</p>
+            <section class="computer-drive-card">
+                <div class="computer-drive-icon">💽</div>
+                <div class="computer-drive-main">
+                    <div class="computer-drive-title">TehOS virtuális meghajtó (T:)</div>
+                    <div class="computer-drive-meta" id="computerDriveStats">Tárhelyadatok betöltése…</div>
+                    <div class="storage-bar computer-storage-bar" id="computerStorageBar" hidden><div class="storage-fill" id="computerStorageFill"></div></div>
+                    <small class="computer-drive-footnote" id="computerStorageNote">A fájlok a böngésző helyi tárhelyén tárolódnak.</small>
                 </div>
-                <div class="drive-card" onclick="showToast('Helyezzen be egy lemezt a meghajtóba!')">
-                    <span style="font-size: 34px;">💿</span>
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px;">DVD-meghajtó (D:)</div>
-                        <div style="font-size: 12px; color: #A0A0AB; margin-top: 2px;">Üres meghajtó</div>
-                        <div class="storage-bar">
-                            <div class="storage-fill" style="width: 0%;"></div>
-                        </div>
-                    </div>
-                </div>
+                <button class="system-button primary" type="button" onclick="openVirtualDrive()">Meghajtó megnyitása</button>
+            </section>
+            <h3 class="computer-section-title">Felhasználói mappák</h3>
+            <div class="computer-folder-grid">
+                <button class="computer-folder-card" type="button" onclick="openFileManagerAt('folder-desktop')"><span>🖥️</span><strong>Asztal</strong><small>Az asztalon megjelenő fájlok és mappák</small></button>
+                <button class="computer-folder-card" type="button" onclick="openFileManagerAt('folder-documents')"><span>📄</span><strong>Dokumentumok</strong><small>Saját szövegek és dokumentumok</small></button>
+                <button class="computer-folder-card" type="button" onclick="openFileManagerAt('folder-downloads')"><span>⬇️</span><strong>Letöltések</strong><small>Importált és letöltött fájlok</small></button>
+                <button class="computer-folder-card" type="button" onclick="openFileManagerAt('folder-pictures')"><span>🖼️</span><strong>Képek</strong><small>Képállományok</small></button>
             </div>
+            <div class="computer-footer"><span id="computerFolderSummary">Mappák betöltése…</span><button class="system-button" type="button" onclick="openTrash()">🗑 Lomtár megnyitása</button></div>
         </div>
 
         <div class="content-panel" id="panel-notepad">
@@ -144,7 +142,7 @@
                     <h2 class="panel-title">🖌️ Neon Paint</h2>
                     <span class="panel-badge">Rajzstúdió</span>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="panel-header-actions">
                     <button class="embed-action-btn" type="button" onclick="clearPaintCanvas()">Törlés</button>
                     <button class="embed-action-btn" type="button" onclick="savePaintCanvas()">💾 Mentés</button>
                 </div>
@@ -152,19 +150,18 @@
 
             <div class="paint-layout">
                 <div class="paint-toolbar">
-                    <div class="paint-colors" id="paintColors">
-                        <button type="button" class="paint-swatch active" style="background: #FF1744;"
+                    <div class="paint-colors" >
+                        <button type="button" class="paint-swatch paint-swatch-red active"
                             onclick="setPaintColor('#FF1744', this)"></button>
-                        <button type="button" class="paint-swatch" style="background: #FFFFFF;"
+                        <button type="button" class="paint-swatch paint-swatch-white"
                             onclick="setPaintColor('#FFFFFF', this)"></button>
-                        <button type="button" class="paint-swatch" style="background: #00E5FF;"
+                        <button type="button" class="paint-swatch paint-swatch-cyan"
                             onclick="setPaintColor('#00E5FF', this)"></button>
-                        <button type="button" class="paint-swatch" style="background: #FFEA00;"
+                        <button type="button" class="paint-swatch paint-swatch-yellow"
                             onclick="setPaintColor('#FFEA00', this)"></button>
-                        <button type="button" class="paint-swatch" style="background: #D500F9;"
+                        <button type="button" class="paint-swatch paint-swatch-violet"
                             onclick="setPaintColor('#D500F9', this)"></button>
-                        <button type="button" class="paint-swatch"
-                            style="background: #09090D; border-color: rgba(255,255,255,0.4);" title="Radír"
+                        <button type="button" class="paint-swatch paint-swatch-eraser" title="Radír"
                             onclick="setPaintColor('#09090D', this)">⌫</button>
                     </div>
                     <label class="paint-size-wrap">
@@ -189,7 +186,7 @@
             </div>
             <div class="snake-stage">
                 <canvas class="game-canvas" id="snakeCanvas" width="420" height="420"></canvas>
-                <div style="font-size: 12px; color: #8E8E9A;">Irányítás: Nyílbillentyűk vagy WASD</div>
+                <div class="snake-controls-hint">Irányítás: Nyílbillentyűk vagy WASD</div>
             </div>
         </div>
 
@@ -199,13 +196,11 @@
                     <h2 class="panel-title">⚡ TehScript IDE</h2>
                     <span class="panel-badge">v1.0 · Saját nyelv</span>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="panel-header-actions">
                     <button class="embed-action-btn" type="button" onclick="loadTehScriptExample()">Példakód</button>
-                    <button class="embed-action-btn" type="button"
-                        style="background: rgba(255, 23, 68, 0.25); border-color: rgba(255, 82, 82, 0.5);"
+                    <button class="embed-action-btn danger" type="button"
                         onclick="runTehScriptEditor()">▶ Futtatás</button>
-                    <button class="embed-action-btn" type="button"
-                        style="background: rgba(255, 23, 68, 0.25); border-color: rgba(255, 82, 82, 0.5);"
+                    <button class="embed-action-btn danger" type="button"
                         onclick="stopTehScript()">⏹ Leállítás</button>
                 </div>
 
@@ -311,11 +306,11 @@
             <div class="panel-header">
                 <div class="panel-title-group">
                     <h2 class="panel-title">🎵 Zenelejátszó</h2>
-                    <span class="panel-badge" id="musicBadge">Saját fájl</span>
+                    <span class="panel-badge" >Saját fájl</span>
                 </div>
                 <button class="embed-action-btn" type="button"
                     onclick="document.getElementById('musicFileInput').click()">📂 Zene betöltése</button>
-                <input type="file" id="musicFileInput" accept="audio/*" style="display: none;"
+                <input type="file" id="musicFileInput" accept="audio/*" hidden
                     onchange="loadUserMusic(event)">
             </div>
             <div class="music-player" id="musicPlayer">
@@ -357,7 +352,7 @@
         <div class="panel-header">
             <div class="panel-title-group">
                 <h2 class="panel-title">⚙️ Beállítások</h2>
-                <span class="panel-badge">Személyre szabás</span>
+                <span class="panel-badge">Settings 2.0 · v1.3</span>
             </div>
         </div>
         <div class="settings-layout">
@@ -371,9 +366,12 @@
             <section class="system-card">
                 <h3>Megjelenés</h3>
                 <label class="system-field">Színséma
-                    <select id="settingsTheme">
-                        <option value="red">Sötétvörös</option>
+                    <select id="settingsTheme" onchange="settingsThemeChanged(this.value)">
+                        <option value="red">TehOS Classic · vörös</option>
                         <option value="matrix">Mátrixzöld</option>
+                        <option value="ocean">Óceánkék</option>
+                        <option value="violet">Ibolya</option>
+                        <option value="amber">Borostyán</option>
                     </select>
                 </label>
                 <label class="system-field">Háttér
@@ -385,11 +383,19 @@
                 </label>
                 <label class="system-check"><input id="settingsAnimations" type="checkbox"> Animációk
                     engedélyezése</label>
+                <label class="system-field">Egyedi kiemelőszín
+                    <input id="settingsAccentColor" type="color" value="#ff1744" aria-label="Egyedi kiemelőszín" oninput="previewSystemAccent(this.value)">
+                </label>
+                <label class="system-check"><input id="settingsTransparency" type="checkbox" checked> Áttetsző felületek</label>
             </section>
             <section class="system-card">
                 <h3>Asztal és rendszer</h3>
                 <label class="system-check"><input id="settingsShowClock" type="checkbox"> Asztali óra
                     megjelenítése</label>
+                <label class="system-check"><input id="settingsSounds" type="checkbox" checked> Rendszerhangok engedélyezése</label>
+                <label class="system-field">Hangerő <span id="settingsVolumeValue">72%</span>
+                    <input id="settingsVolume" type="range" min="0" max="100" value="72" oninput="setQuickVolume(this.value)">
+                </label>
                 <label class="system-field">Képernyővédő indítása tétlenség után
                     <select id="settingsIdleTimeout">
                         <option value="60000">1 perc</option>
@@ -399,7 +405,8 @@
                         <option value="0">Kikapcsolva</option>
                     </select>
                 </label>
-                <p class="system-hint">A beállítások ezen a böngészőn tárolódnak.</p>
+                <button class="system-button" type="button" onclick="resetDesktopIconPositions()">Asztali ikonok elrendezésének visszaállítása</button>
+                <p class="system-hint">A beállítások ezen a böngészőn tárolódnak. A hangerő a TehOS saját hangjaira és a beépített zenelejátszóra vonatkozik; a böngésző más lapjainak hangját nem szabályozza.</p>
             </section>
             <div class="system-actions">
                 <button class="system-button primary" type="button" onclick="saveSystemSettings()">Beállítások
@@ -419,11 +426,12 @@
             </div>
         </div>
         <div class="fm-toolbar">
-            <button class="system-button fm-normal-action" id="fmNewFolderBtn" type="button"
+            <button class="system-button fm-normal-action" type="button" onclick="fmOpenFolder('folder-desktop')">🖥️ Asztal</button>
+            <button class="system-button fm-normal-action"  type="button"
                 onclick="fmCreateFolder()">📁 Új mappa</button>
-            <button class="system-button fm-normal-action" id="fmNewFileBtn" type="button"
+            <button class="system-button fm-normal-action"  type="button"
                 onclick="fmCreateTextFile()">📄 Új szövegfájl</button>
-            <button class="system-button fm-normal-action" id="fmUploadBtn" type="button"
+            <button class="system-button fm-normal-action"  type="button"
                 onclick="document.getElementById('fmUploadInput').click()">⬆ Fájl importálása</button>
             <input id="fmUploadInput" type="file" multiple hidden onchange="fmImportFiles(event)">
             <button class="system-button fm-normal-action" type="button" onclick="fmCopySelected()">Másolás</button>
@@ -437,6 +445,15 @@
             <button class="system-button danger" id="fmDeleteBtn" type="button"
                 onclick="fmDeleteSelected()">Törlés</button>
         </div>
+        <div class="fm-browser-tools">
+            <input id="fmSearchInput" type="search" placeholder="Keresés a jelenlegi mappában…" aria-label="Fájlkeresés" oninput="fmRender()">
+            <select id="fmSortSelect" aria-label="Rendezés" onchange="fmRender()">
+                <option value="name">Rendezés: név</option>
+                <option value="type">Rendezés: típus</option>
+                <option value="date">Rendezés: módosítás</option>
+                <option value="size">Rendezés: méret</option>
+            </select>
+        </div>
         <div class="fm-breadcrumb" id="fmBreadcrumb">Ez a gép</div>
         <div class="fm-layout">
             <div class="fm-file-list" id="fmFileList" aria-label="Fájlok és mappák">
@@ -449,6 +466,67 @@
                     <small>A fájl részletei itt jelennek meg.</small>
                 </div>
             </section>
+        </div>
+    </div>
+
+    <div class="content-panel system-app-panel" id="panel-taskmanager">
+        <div class="panel-header">
+            <div class="panel-title-group"><h2 class="panel-title">📊 Feladatkezelő</h2><span class="panel-badge">TehOS alkalmazások</span></div>
+            <button class="system-button" type="button" onclick="renderTaskManager()">↻ Frissítés</button>
+        </div>
+        <div class="task-manager-summary">
+            <div class="system-card"><strong id="taskMemoryInfo">Memóriaadatok betöltése…</strong><small class="system-hint">A böngésző által hozzáférhető JavaScript-memória</small></div>
+            <div class="system-card"><strong id="taskDeviceInfo">Eszközinformációk betöltése…</strong><small class="system-hint">Korlátozott böngészős hardveradatok</small></div>
+        </div>
+        <h3 class="productivity-section-title">Megnyitott alkalmazások</h3>
+        <div id="taskManagerList" class="task-manager-list"></div>
+    </div>
+
+    <div class="content-panel system-app-panel" id="panel-notes">
+        <div class="panel-header">
+            <div class="panel-title-group"><h2 class="panel-title">🗒️ Notes Pro</h2><span class="panel-badge" id="notesSaveStatus">Helyi jegyzetek</span></div>
+            <div class="notes-toolbar">
+                <button class="system-button" type="button" onclick="createNote()">＋ Új jegyzet</button>
+                <button class="system-button" type="button" onclick="exportActiveNote()">↓ Markdown</button>
+                <button class="system-button danger" type="button" onclick="deleteActiveNote()">Törlés</button>
+            </div>
+        </div>
+        <div class="notes-layout">
+            <aside class="notes-sidebar">
+                <input id="notesSearch" type="search" placeholder="Jegyzetek keresése…" aria-label="Jegyzetek keresése" oninput="renderNotesList()">
+                <div id="notesList" class="notes-list"></div>
+            </aside>
+            <section class="notes-editor">
+                <input id="notesTitle" type="text" maxlength="90" placeholder="Jegyzet címe" aria-label="Jegyzet címe" oninput="updateActiveNote()">
+                <textarea id="notesContent" placeholder="Írd ide a jegyzeted… Markdown szöveg is használható." aria-label="Jegyzet tartalma" oninput="updateActiveNote()"></textarea>
+                <div class="notes-preview-wrap"><strong>Egyszerű szöveges előnézet</strong><pre id="notesPreview">A Markdown-előnézet itt jelenik meg.</pre></div>
+            </section>
+        </div>
+    </div>
+
+    <div class="content-panel system-app-panel" id="panel-logger">
+        <div class="panel-header">
+            <div class="panel-title-group"><h2 class="panel-title">🧾 Error Logger</h2><span class="panel-badge" id="errorLogCount">0 bejegyzés</span></div>
+            <div class="notes-toolbar">
+                <button class="system-button" type="button" onclick="renderErrorLog()">↻ Frissítés</button>
+                <button class="system-button" type="button" onclick="exportErrorLog()">↓ JSON export</button>
+                <button class="system-button danger" type="button" onclick="clearErrorLog()">Napló törlése</button>
+            </div>
+        </div>
+        <p class="system-hint">A napló a TehOS oldalon észlelt JavaScript-hibákat, illetve nem kezelt Promise-elutasításokat rögzíti. Nem helyettesíti a böngésző fejlesztői konzolját.</p>
+        <div id="errorLogList" class="error-log-list"></div>
+    </div>
+
+    <div class="content-panel" id="panel-webdashers">
+        <div class="panel-header">
+            <div class="panel-title-group"><h2 class="panel-title">🕹️ Web Dashers</h2><span class="panel-badge">TehSoft webalkalmazás</span></div>
+            <div class="notes-toolbar">
+                <button class="system-button" type="button" onclick="reloadWebDashers()">↻ Újratöltés</button>
+                <button class="system-button" type="button" onclick="openWebDashersExternal()">↗ Külső megnyitás</button>
+            </div>
+        </div>
+        <div class="embed-frame-wrapper webdashers-frame-wrap">
+            <iframe class="embed-iframe" id="webDashersFrame" title="Web Dashers" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; gamepad"></iframe>
         </div>
     </div>
 
@@ -476,6 +554,12 @@
                             <span class="fs-app-icon">📁</span><span class="fs-app-name">Fájlkezelő</span><span
                                 class="fs-app-sub">Virtuális tárhely</span>
                         </div>
+                        <div class="fs-app-card" data-search="feladatkezelő task manager folyamatok alkalmazások"
+                            onclick="openTaskManager(); closeStartMenu();"><span class="fs-app-icon">📊</span><span class="fs-app-name">Feladatkezelő</span><span class="fs-app-sub">Futó alkalmazások</span></div>
+                        <div class="fs-app-card" data-search="notes pro jegyzet jegyzetek markdown"
+                            onclick="openNotesPro(); closeStartMenu();"><span class="fs-app-icon">🗒️</span><span class="fs-app-name">Notes Pro</span><span class="fs-app-sub">Több jegyzet</span></div>
+                        <div class="fs-app-card" data-search="error logger hibanapló diagnosztika"
+                            onclick="openErrorLogger(); closeStartMenu();"><span class="fs-app-icon">🧾</span><span class="fs-app-name">Error Logger</span><span class="fs-app-sub">Hibanapló</span></div>
                         <div class="fs-app-card" data-search="asztal kezdőlap ikonok"
                             onclick="clearPanels(); closeStartMenu();">
                             <span class="fs-app-icon">🖥️</span>
@@ -484,10 +568,10 @@
                         </div>
 
                         <div class="fs-app-card" data-search="sajátgép rendszer meghajtók"
-                            onclick="activatePanel('myComputer'); closeStartMenu();">
+                            onclick="openMyComputer(); closeStartMenu();">
                             <span class="fs-app-icon">💻</span>
                             <span class="fs-app-name">Sajátgép</span>
-                            <span class="fs-app-sub">Meghajtók</span>
+                            <span class="fs-app-sub">Virtuális tárhely és mappák</span>
                         </div>
 
                         <div class="fs-app-card" data-search="terminál parancssor konzol cli bash"
@@ -577,10 +661,10 @@
                             <span class="fs-app-sub">Enciklopédia</span>
                         </div>
                         <div class="fs-app-card" data-search="web dashers tehsoft játékok webes alkalmazások"
-                            onclick="openEmbed('Internet Archive', 'https://tehsoft.github.io/web-dashers'); closeStartMenu();">
+                            onclick="openWebDashers(); closeStartMenu();">
                             <span class="fs-app-icon">🕹️</span>
                             <span class="fs-app-name">Web Dashers</span>
-                            <span class="fs-app-sub">Web Dashers játék</span>
+                            <span class="fs-app-sub">Saját alkalmazásablak</span>
                         </div>
                         <div class="fs-app-card" data-search="archívum archive internet"
                             onclick="openEmbed('Internet Archive', 'https://archive.org'); closeStartMenu();">
@@ -594,10 +678,10 @@
 
             <div class="fs-right-col">
                 <div class="fs-side-panel">
-                    <div class="fs-category-title" style="margin-bottom: 4px;">Rendszerállapot</div>
+                    <div class="fs-category-title compact">Rendszerállapot</div>
                     <div class="fs-status-row">
                         <span>Hálózat</span>
-                        <span style="color: #FF8A80; font-weight: 600;">Online</span>
+                        <span class="fs-status-online">Online</span>
                     </div>
                     <div class="fs-status-row">
                         <span>Tárhely (C:)</span>
@@ -610,7 +694,7 @@
                 </div>
 
                 <div class="fs-side-panel">
-                    <div class="fs-category-title" style="margin-bottom: 4px;">Gyorsjegyzet</div>
+                    <div class="fs-category-title compact">Gyorsjegyzet</div>
                     <textarea class="fs-quick-note" id="fsQuickNote"
                         placeholder="Írj ide gyors emlékeztetőt..."></textarea>
                 </div>
@@ -638,15 +722,14 @@
                 class="quick-close" onclick="toggleQuickPanel(false)" aria-label="Bezárás">×</button>
         </div>
         <div class="quick-toggles">
-            <button type="button" class="quick-toggle" id="quickThemeBtn" onclick="toggleThemeHue()">🎨<span>Téma
-                    váltása</span></button>
             <button type="button" class="quick-toggle" id="quickDndBtn" onclick="toggleDoNotDisturb()">🔔<span>Ne
                     zavarjanak: ki</span></button>
+            <button type="button" class="quick-toggle" id="quickSoundsBtn" onclick="toggleSystemSounds()">🔊<span>Rendszerhangok: be</span></button>
             <button type="button" class="quick-toggle"
                 onclick="activatePanel('settings'); toggleQuickPanel(false); closeStartMenu();">⚙️<span>Beállítások</span></button>
         </div>
         <label class="quick-volume">🔊 Hangerő <input id="quickVolume" type="range" min="0" max="100" value="72"
-                oninput="setQuickVolume(this.value)"></label>
+                oninput="setQuickVolume(this.value)"><output id="quickVolumeValue">72%</output></label>
         <div class="quick-status"><span>Hálózat</span><strong id="quickNetworkStatus">Ellenőrzés…</strong></div>
         <div class="quick-notifications-header"><strong>Értesítések</strong><button type="button"
                 onclick="clearNotifications()">Törlés</button></div>
@@ -686,10 +769,9 @@
                 <div class="small-icons-row">
                     <button class="small-icon" type="button" title="Értesítések és gyorsbeállítások"
                         aria-label="Értesítések és gyorsbeállítások" onclick="toggleQuickPanel()">☷</button>
-                    <span class="small-icon" title="Hangjelzés" onclick="playRetroChime()">🔊</span>
+                    <button class="small-icon" type="button" title="TehOS indítási dallam" aria-label="TehOS indítási dallam" onclick="playRetroChime()">🔊</button>
                     <span class="small-icon" title="Hálózat"
                         onclick="showToast('Helyi kapcsolat: Csatlakoztatva')">🖧</span>
-                    <span class="small-icon" title="Téma váltás" onclick="toggleThemeHue()">🛡️</span>
                 </div>
             </div>
 
@@ -715,6 +797,7 @@
     <script src="scripts/apps/terminal.js" defer></script>
     <script src="scripts/apps/system.js" defer></script>
     <script src="scripts/apps/file-manager.js" defer></script>
+    <script src="scripts/apps/productivity.js" defer></script>
     <script src="scripts/pwa.js" defer></script>
 </body>
 

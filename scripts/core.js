@@ -67,6 +67,131 @@ fsQuickNote.addEventListener('input', () => {
     notepadArea.value = fsQuickNote.value;
 });
 
+
+const DESKTOP_LAYOUT_KEY = 'tehos_desktop_icon_layout_v1';
+let desktopIconDrag = null;
+function readDesktopIconLayout() {
+    try {
+        const value = JSON.parse(safeStorageGet(DESKTOP_LAYOUT_KEY, '{}'));
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (error) { return {}; }
+}
+function saveDesktopIconLayout() {
+    const layout = {};
+    document.querySelectorAll('.desktop-icon[data-icon-id]').forEach((icon, index) => {
+        const rect = icon.getBoundingClientRect();
+        const parent = icon.parentElement.getBoundingClientRect();
+        layout[icon.dataset.iconId] = {
+            left: Math.max(0, Math.round(rect.left - parent.left)),
+            top: Math.max(0, Math.round(rect.top - parent.top))
+        };
+    });
+    safeStorageSet(DESKTOP_LAYOUT_KEY, JSON.stringify(layout));
+}
+function placeDesktopIcons() {
+    const grid = document.getElementById('desktopIconsGrid');
+    if (!grid) return;
+    const layout = readDesktopIconLayout();
+    const icons = Array.from(grid.querySelectorAll('.desktop-icon'));
+    const rowsPerColumn = Math.max(4, Math.floor(grid.clientHeight / 108));
+    icons.forEach((icon, index) => {
+        const saved = layout[icon.dataset.iconId];
+        const defaultLeft = Math.floor(index / rowsPerColumn) * 108;
+        const defaultTop = (index % rowsPerColumn) * 104;
+        const left = Number.isFinite(saved?.left) ? saved.left : defaultLeft;
+        const top = Number.isFinite(saved?.top) ? saved.top : defaultTop;
+        icon.style.left = Math.max(0, Math.min(left, Math.max(0, grid.clientWidth - icon.offsetWidth))) + 'px';
+        icon.style.top = Math.max(0, Math.min(top, Math.max(0, grid.clientHeight - icon.offsetHeight))) + 'px';
+    });
+}
+function resetDesktopIconPositions() {
+    safeStorageSet(DESKTOP_LAYOUT_KEY, '{}');
+    placeDesktopIcons();
+    showToast('Az asztali ikonok elrendezése visszaállítva.');
+}
+function activateDesktopIcon(icon) {
+    if (icon.dataset.dragged === 'true') return;
+    switch (icon.dataset.action) {
+        case 'computer':
+            if (typeof openMyComputer === 'function') openMyComputer();
+            else activatePanel('myComputer');
+            break;
+        case 'terminal': openTerminal(); break;
+        case 'trash': openTrash(); break;
+    }
+}
+function bindDesktopIcon(icon, grid) {
+    if (!icon || icon.dataset.dragBound === 'true') return;
+    icon.dataset.dragBound = 'true';
+    icon.addEventListener('click', () => {
+        if (icon.dataset.action === 'desktop-file') {
+            grid.querySelectorAll('.desktop-icon.selected').forEach(item => item.classList.remove('selected'));
+            icon.classList.add('selected');
+            return;
+        }
+        activateDesktopIcon(icon);
+    });
+    icon.addEventListener('dblclick', () => {
+        if (icon.dataset.action === 'desktop-file' && typeof openDesktopEntry === 'function') {
+            openDesktopEntry(icon.dataset.entryId);
+        }
+    });
+    icon.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (icon.dataset.action === 'desktop-file' && typeof openDesktopEntry === 'function') openDesktopEntry(icon.dataset.entryId);
+            else activateDesktopIcon(icon);
+        }
+    });
+    icon.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('button')) return;
+        const rect = icon.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        desktopIconDrag = {
+            icon, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+            left: rect.left - gridRect.left, top: rect.top - gridRect.top, moved: false
+        };
+        if (icon.setPointerCapture) icon.setPointerCapture(event.pointerId);
+    });
+    icon.addEventListener('pointermove', event => {
+        if (!desktopIconDrag || desktopIconDrag.icon !== icon || desktopIconDrag.pointerId !== event.pointerId) return;
+        const dx = event.clientX - desktopIconDrag.startX;
+        const dy = event.clientY - desktopIconDrag.startY;
+        if (!desktopIconDrag.moved && Math.hypot(dx, dy) < 5) return;
+        desktopIconDrag.moved = true;
+        const maxLeft = Math.max(0, grid.clientWidth - icon.offsetWidth);
+        const maxTop = Math.max(0, grid.clientHeight - icon.offsetHeight);
+        icon.style.left = Math.max(0, Math.min(maxLeft, desktopIconDrag.left + dx)) + 'px';
+        icon.style.top = Math.max(0, Math.min(maxTop, desktopIconDrag.top + dy)) + 'px';
+        event.preventDefault();
+    });
+    const finishDrag = event => {
+        if (!desktopIconDrag || desktopIconDrag.icon !== icon || desktopIconDrag.pointerId !== event.pointerId) return;
+        const moved = desktopIconDrag.moved;
+        desktopIconDrag = null;
+        if (moved) {
+            icon.dataset.dragged = 'true';
+            saveDesktopIconLayout();
+            window.setTimeout(() => { delete icon.dataset.dragged; }, 100);
+        }
+    };
+    icon.addEventListener('pointerup', finishDrag);
+    icon.addEventListener('pointercancel', finishDrag);
+}
+function registerDesktopIcon(icon) {
+    const grid = document.getElementById('desktopIconsGrid');
+    if (!grid || !icon) return;
+    bindDesktopIcon(icon, grid);
+    placeDesktopIcons();
+}
+function initDesktopIcons() {
+    const grid = document.getElementById('desktopIconsGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.desktop-icon').forEach(icon => bindDesktopIcon(icon, grid));
+    placeDesktopIcons();
+    window.addEventListener('resize', placeDesktopIcons);
+}
+
 function toggleStartMenu() {
     const fsStart = document.getElementById('fullscreenStart');
     const btn = document.getElementById('startBtn');
@@ -110,6 +235,26 @@ function handleFsSearchEnter(e) {
 let activePanelName = null;
 let windowOpenOrder = [];
 
+// Remember each app window's maximized preference across minimize, close and reload.
+const WINDOW_PREFERENCES_KEY = 'tehos_window_preferences_v1';
+function readWindowPreferences() {
+    try {
+        const value = JSON.parse(safeStorageGet(WINDOW_PREFERENCES_KEY, '{}'));
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (error) {
+        return {};
+    }
+}
+function shouldRestoreMaximized(name) {
+    return readWindowPreferences()[name]?.maximized === true;
+}
+function rememberMaximizedState(name, maximized) {
+    if (!name) return;
+    const preferences = readWindowPreferences();
+    preferences[name] = { ...(preferences[name] || {}), maximized: Boolean(maximized) };
+    safeStorageSet(WINDOW_PREFERENCES_KEY, JSON.stringify(preferences));
+}
+
 const panelDetails = {
     myComputer: { icon: '💻', title: 'Sajátgép' },
     notepad: { icon: '📝', title: 'Jegyzettömb' },
@@ -122,7 +267,11 @@ const panelDetails = {
     calculator: { icon: '🧮', title: 'Számológép' },
     paint: { icon: '🖌️', title: 'Neon Paint' },
     settings: { icon: '⚙️', title: 'Beállítások' },
-    files: { icon: '📁', title: 'Fájlkezelő' }
+    files: { icon: '📁', title: 'Fájlkezelő' },
+    taskmanager: { icon: '📊', title: 'Feladatkezelő' },
+    notes: { icon: '🗒️', title: 'Notes Pro' },
+    logger: { icon: '🧾', title: 'Error Logger' },
+    webdashers: { icon: '🕹️', title: 'Web Dashers' }
 };
 
 
@@ -198,6 +347,7 @@ function activatePanel(name) {
     const visibleCount = getVisiblePanels().length;
     if (!alreadyOpen) {
         const offset = Math.min(visibleCount, 5) * 24;
+        clearPanelGeometry(panel);
         panel.style.left = `calc(50% + ${offset}px)`;
         panel.style.top = `calc(50% + ${offset}px)`;
         panel.style.transform = 'translate(-50%, -50%)';
@@ -205,6 +355,7 @@ function activatePanel(name) {
         panel.style.width = '';
         panel.style.height = '';
         panel.style.maxHeight = '';
+        if (shouldRestoreMaximized(name)) panel.classList.add('maximized');
         panel.classList.add('active');
     } else {
         panel.classList.remove('minimized');
@@ -228,6 +379,25 @@ function openEmbed(title, url) {
     document.getElementById('embedUrlInput').value = url;
     document.getElementById('embedFrame').src = url;
     refreshTaskbar();
+}
+
+const WEB_DASHERS_URL = 'https://tehsoft.github.io/web-dashers/';
+function openWebDashers() {
+    activatePanel('webdashers');
+    const frame = document.getElementById('webDashersFrame');
+    if (frame && frame.dataset.loaded !== 'true') {
+        frame.src = WEB_DASHERS_URL;
+        frame.dataset.loaded = 'true';
+    }
+}
+function reloadWebDashers() {
+    const frame = document.getElementById('webDashersFrame');
+    if (!frame) return;
+    frame.src = WEB_DASHERS_URL;
+    frame.dataset.loaded = 'true';
+}
+function openWebDashersExternal() {
+    window.open(WEB_DASHERS_URL, '_blank', 'noopener,noreferrer');
 }
 
 function loadCustomEmbedUrl() {
@@ -280,8 +450,10 @@ function minimizePanel() {
     const name = activePanelName;
     const panel = panelElement(name);
     if (!panel) return;
+    // Keep the maximized class while hidden. Restoring from the taskbar then
+    // returns the window to its previous maximized state instead of normal size.
     panel.classList.add('minimized');
-    panel.classList.remove('maximized', 'focused');
+    panel.classList.remove('focused');
     activateNextWindow(name);
 }
 
@@ -295,27 +467,40 @@ function setMaximizeButtonState(isMaximized) {
     button.setAttribute('aria-label', isMaximized ? 'Ablak visszaállítása' : 'Ablak maximalizálása');
 }
 
+function clearPanelGeometry(panel) {
+    ['position', 'left', 'top', 'right', 'bottom', 'transform', 'width', 'height', 'maxHeight'].forEach(property => {
+        panel.style[property] = '';
+    });
+}
+
 function toggleMaximize() {
     const panel = activePanelName && panelElement(activePanelName);
     if (!panel) return;
+    const wasMaximized = panel.classList.contains('maximized');
     panel.classList.remove('snapped');
-    panel.classList.toggle('maximized');
-    setMaximizeButtonState(panel.classList.contains('maximized'));
+    clearPanelGeometry(panel);
+    panel.classList.toggle('maximized', !wasMaximized);
+    rememberMaximizedState(activePanelName, !wasMaximized);
+    setMaximizeButtonState(!wasMaximized);
 }
 
 function snapActivePanel(side) {
     const panel = activePanelName && panelElement(activePanelName);
-    const stage = document.getElementById('mainStage');
-    if (!panel || !stage) return;
-    const bounds = stage.getBoundingClientRect();
+    if (!panel) return;
+    const usableWidth = Math.max(320, window.innerWidth - 46);
+    const half = Math.floor(usableWidth / 2);
     panel.classList.remove('maximized', 'minimized');
+    rememberMaximizedState(activePanelName, false);
     panel.classList.add('snapped');
-    panel.style.transform = 'none';
+    panel.style.position = 'fixed';
     panel.style.top = '0px';
-    panel.style.width = Math.floor(bounds.width / 2) + 'px';
-    panel.style.height = bounds.height + 'px';
+    panel.style.bottom = '0px';
+    panel.style.height = 'auto';
     panel.style.maxHeight = 'none';
-    panel.style.left = side === 'right' ? Math.floor(bounds.width / 2) + 'px' : '0px';
+    panel.style.transform = 'none';
+    panel.style.width = half + 'px';
+    panel.style.left = (side === 'right' ? half : 0) + 'px';
+    panel.style.right = side === 'right' ? '46px' : 'auto';
     focusPanel(activePanelName);
 }
 
@@ -336,12 +521,7 @@ function closePanel(name) {
     const panel = panelElement(name);
     if (!panel) return;
     panel.classList.remove('active', 'minimized', 'maximized', 'focused', 'snapped');
-    panel.style.left = '';
-    panel.style.top = '';
-    panel.style.transform = '';
-    panel.style.width = '';
-    panel.style.height = '';
-    panel.style.maxHeight = '';
+    clearPanelGeometry(panel);
     windowOpenOrder = windowOpenOrder.filter(item => item !== name);
     if (activePanelName === name) activePanelName = null;
     activateNextWindow(name);
@@ -355,12 +535,7 @@ function closeActivePanel() {
 function clearPanels() {
     document.querySelectorAll('.content-panel').forEach(panel => {
         panel.classList.remove('active', 'minimized', 'maximized', 'focused', 'snapped');
-        panel.style.left = '';
-        panel.style.top = '';
-        panel.style.transform = '';
-        panel.style.width = '';
-        panel.style.height = '';
-        panel.style.maxHeight = '';
+        clearPanelGeometry(panel);
     });
     windowOpenOrder = [];
     activePanelName = null;
@@ -376,35 +551,59 @@ function toggleFullscreen() {
 }
 
 function toggleThemeHue() {
-    const matrix = !document.body.classList.contains('matrix-mode');
-    document.body.classList.toggle('matrix-mode', matrix);
+    const matrix = !(typeof systemSettings !== 'undefined' && systemSettings.theme === 'matrix');
     if (typeof systemSettings !== 'undefined') {
         systemSettings.theme = matrix ? 'matrix' : 'red';
+        systemSettings.accentColor = '';
         persistSystemSettings();
         const themeSelect = document.getElementById('settingsTheme');
+        const accentInput = document.getElementById('settingsAccentColor');
         if (themeSelect) themeSelect.value = systemSettings.theme;
+        if (accentInput && typeof THEME_PALETTES !== 'undefined') accentInput.value = THEME_PALETTES[systemSettings.theme].accent;
+        if (typeof applySystemSettings === 'function') applySystemSettings();
+    } else {
+        document.body.classList.toggle('matrix-mode', matrix);
     }
-    if (typeof updateQuickPanelState === 'function') updateQuickPanelState();
+}
+
+let tehOSAudioContext = null;
+let tehOSMasterGain = null;
+function getTehOSAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!tehOSAudioContext) {
+        tehOSAudioContext = new AudioContextClass();
+        tehOSMasterGain = tehOSAudioContext.createGain();
+        tehOSMasterGain.gain.value = Number(safeStorageGet('tehos_system_volume', '72')) / 100;
+        tehOSMasterGain.connect(tehOSAudioContext.destination);
+    }
+    if (tehOSAudioContext.state === 'suspended') tehOSAudioContext.resume().catch(() => {});
+    return tehOSAudioContext;
 }
 
 function playRetroChime() {
-    try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const notes = [659.25, 493.88, 523.25, 587.33];
-        notes.forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.14);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.35);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + idx * 0.14);
-            osc.stop(ctx.currentTime + idx * 0.14 + 0.36);
-        });
-    } catch (e) { }
+    if (typeof systemSettings !== 'undefined' && systemSettings.soundsEnabled === false) return;
+    const ctx = getTehOSAudio();
+    if (!ctx || !tehOSMasterGain) return;
+    // Hungarian note names: H4 is B4 internationally; the unnumbered A is interpreted as A4.
+    const notes = [329.63, 293.66, 392.00, 349.23, 493.88, 440.00, 523.25, 493.88];
+    const startAt = ctx.currentTime + 0.035;
+    notes.forEach((frequency, index) => {
+        const start = startAt + index * 0.17;
+        const oscillator = ctx.createOscillator();
+        const envelope = ctx.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, start);
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(0.17, start + 0.025);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.145);
+        oscillator.connect(envelope);
+        envelope.connect(tehOSMasterGain);
+        oscillator.start(start);
+        oscillator.stop(start + 0.16);
+    });
 }
+
 
 // Clicking any open window should bring it to the front, not only its title bar.
 document.querySelectorAll('.content-panel').forEach(panel => {
@@ -514,3 +713,5 @@ document.addEventListener('keydown', (e) => {
         unlockSystem();
     }
 });
+
+initDesktopIcons();

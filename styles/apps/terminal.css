@@ -28,7 +28,7 @@
 
 
 .terminal-line-cmd {
-    color: #FF8A80;
+    color: var(--accent-bright);
     font-weight: 600;
 }
 
@@ -44,7 +44,7 @@
 }
 
 .terminal-prompt {
-    color: #FF5252;
+    color: var(--accent-bright);
     font-weight: 700;
     user-select: none;
 }

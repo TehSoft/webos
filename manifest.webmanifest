@@ -1,11 +1,11 @@
 {
   "name": "TehOS Web Edition",
   "short_name": "TehOS WE",
-  "description": "Böngészőben futó, saját alkalmazásokkal rendelkező asztali környezet.",
+  "description": "TehOS Web Edition 1.3 – egységes témakezelés, virtuális asztalmappa és fejlesztett Sajátgép.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#08090D",
+  "background_color": "#100B10",
   "theme_color": "#100B10",
   "icons": [
     {

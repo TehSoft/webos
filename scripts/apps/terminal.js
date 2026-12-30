@@ -102,7 +102,7 @@ function runCommand(rawCmd) {
                 music: () => activatePanel('music'),
                 focus: () => activatePanel('focus'),
                 notepad: () => activatePanel('notepad'),
-                computer: () => activatePanel('myComputer'),
+                computer: () => openMyComputer(),
                 terminal: () => activatePanel('terminal'),
                 settings: () => activatePanel('settings'),
                 files: () => openFileManager(),

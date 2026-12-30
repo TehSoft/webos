@@ -15,7 +15,10 @@
     max-height: calc(100% - 28px);
     aspect-ratio: 1 / 1;
     border-radius: 14px;
-    border: 1px solid rgba(255, 23, 68, 0.35);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(255, 23, 68, 0.08);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(var(--accent-rgb), 0.08);
     display: block;
 }
+
+
+.snake-controls-hint { font-size: 12px; color: #8E8E9A; }
