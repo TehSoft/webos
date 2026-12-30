@@ -165,27 +165,56 @@ function fmEnsureInitialized() {
     return fmInitPromise;
 }
 
-function fmCurrentFolderName() {
-    if (!fmCurrentFolderId) return 'Ez a gép';
-    const entry = fmEntries.find(item => item.id === fmCurrentFolderId);
-    return entry?.name || 'Mappa';
+function fmGetFolderChain(folderId) {
+    const chain = [];
+    const visited = new Set();
+    let current = fmEntries.find(item => item.id === folderId && item.type === 'folder');
+    while (current && !visited.has(current.id)) {
+        visited.add(current.id);
+        chain.unshift(current);
+        current = current.parentId ? fmEntries.find(item => item.id === current.parentId && item.type === 'folder') : null;
+    }
+    return chain;
+}
+
+function fmGetFolderPath(folderId) {
+    const chain = fmGetFolderChain(folderId);
+    return chain.length ? '/' + chain.map(folder => folder.name).join('/') : '/';
 }
 
 async function fmRender() {
     fmEntries = await fmGetAllEntries();
     const breadcrumb = document.getElementById('fmBreadcrumb');
     breadcrumb.replaceChildren();
+    breadcrumb.setAttribute('aria-label', `Aktuális útvonal: ${fmTrashMode ? '/Lomtár' : fmGetFolderPath(fmCurrentFolderId)}`);
+    breadcrumb.title = fmTrashMode ? '/Lomtár' : fmGetFolderPath(fmCurrentFolderId);
     const rootButton = document.createElement('button');
     rootButton.type = 'button';
-    rootButton.textContent = fmTrashMode ? 'Lomtár' : 'Ez a gép';
+    rootButton.textContent = fmTrashMode ? 'Lomtár' : '/';
+    rootButton.setAttribute('aria-label', fmTrashMode ? 'Lomtár' : 'Gyökérkönyvtár');
     rootButton.addEventListener('click', () => { fmCurrentFolderId = null; fmSelectedEntryId = null; fmRender(); });
     breadcrumb.appendChild(rootButton);
     if (fmCurrentFolderId && !fmTrashMode) {
-        const separator = document.createElement('span');
-        separator.textContent = ' / ';
-        const current = document.createElement('strong');
-        current.textContent = fmCurrentFolderName();
-        breadcrumb.append(separator, current);
+        const chain = fmGetFolderChain(fmCurrentFolderId);
+        chain.forEach((folder, index) => {
+            if (index > 0) {
+                const separator = document.createElement('span');
+                separator.textContent = '/';
+                breadcrumb.appendChild(separator);
+            }
+            const isCurrent = index === chain.length - 1;
+            const segment = document.createElement(isCurrent ? 'strong' : 'button');
+            segment.textContent = folder.name;
+            if (!isCurrent) {
+                segment.type = 'button';
+                segment.addEventListener('click', () => {
+                    fmCurrentFolderId = folder.id;
+                    fmSelectedEntryId = null;
+                    fmRender();
+                });
+            }
+            breadcrumb.appendChild(segment);
+        });
     }
 
     const list = document.getElementById('fmFileList');
@@ -206,7 +235,7 @@ async function fmRender() {
     if (!visibleEntries.length) {
         const empty = document.createElement('div');
         empty.className = 'fm-empty';
-        empty.textContent = fmTrashMode ? 'A Lomtár üres.' : 'Ez a mappa üres. Hozz létre fájlt vagy importálj egyet.';
+        empty.textContent = fmTrashMode ? 'A Lomtár üres.' : 'Ez a könyvtár üres. Hozz létre fájlt vagy importálj egyet.';
         list.appendChild(empty);
     }
     visibleEntries.forEach(entry => {
@@ -228,7 +257,7 @@ async function fmRender() {
         moveTarget.appendChild(placeholder);
         const rootOption = document.createElement('option');
         rootOption.value = '__root__';
-        rootOption.textContent = 'Ez a gép';
+        rootOption.textContent = '/ (gyökérkönyvtár)';
         moveTarget.appendChild(rootOption);
         fmEntries.filter(entry => entry.type === 'folder' && !entry.deletedAt).sort((a, b) => a.name.localeCompare(b.name, 'hu')).forEach(folder => {
             const option = document.createElement('option');
@@ -317,7 +346,7 @@ function fmByteLength(entry) {
 }
 
 async function refreshMyComputerView() {
-    const stats = document.getElementById('computerDriveStats');
+    const stats = document.getElementById('computerRootStats');
     if (!stats) return;
     try {
         const entries = await fmGetAllEntries();
@@ -327,10 +356,10 @@ async function refreshMyComputerView() {
         const bytes = files.reduce((total, entry) => total + fmByteLength(entry), 0);
         stats.textContent = `${files.length} fájl · ${folders.length} mappa · ${fmFormatSize(bytes)} saját adat`;
         const summary = document.getElementById('computerFolderSummary');
-        if (summary) summary.textContent = `${folders.length} mappa és ${files.length} fájl a TehOS virtuális meghajtón.`;
-        const bar = document.getElementById('computerStorageBar');
-        const fill = document.getElementById('computerStorageFill');
-        const note = document.getElementById('computerStorageNote');
+        if (summary) summary.textContent = `${folders.length} mappa és ${files.length} fájl a / gyökérkönyvtárban és annak almappáiban.`;
+        const bar = document.getElementById('computerRootStorageBar');
+        const fill = document.getElementById('computerRootStorageFill');
+        const note = document.getElementById('computerRootStorageNote');
         if (navigator.storage?.estimate && bar && fill && note) {
             const estimate = await navigator.storage.estimate();
             if (Number(estimate.quota) > 0) {
@@ -487,20 +516,27 @@ function fmNewId() {
     return 'fm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
+function fmIsValidEntryName(name) {
+    return typeof name === 'string' && name.trim().length > 0 && name.length <= 255 && !/[\\/\u0000-\u001f]/.test(name) && name !== '.' && name !== '..';
+}
+
 async function fmCreateFolder() {
     const name = prompt('Az új mappa neve:');
     if (!name || !name.trim()) return;
+    if (!fmIsValidEntryName(name.trim())) { showToast('A név nem tartalmazhat / vagy \\ karaktert.'); return; }
     await fmCreateEntry({ name: name.trim(), type: 'folder', parentId: fmCurrentFolderId });
 }
 
 async function fmCreateTextFile() {
     const name = prompt('Az új szövegfájl neve:', 'Jegyzet.txt');
     if (!name || !name.trim()) return;
+    if (!fmIsValidEntryName(name.trim())) { showToast('A név nem tartalmazhat / vagy \\ karaktert.'); return; }
     const cleanName = /\.[a-z0-9]{1,8}$/i.test(name.trim()) ? name.trim() : name.trim() + '.txt';
     await fmCreateEntry({ name: cleanName, type: 'file', mime: 'text/plain', content: '', size: 0, parentId: fmCurrentFolderId });
 }
 
 async function fmCreateEntry(entry) {
+    if (!fmIsValidEntryName(entry.name)) { showToast('A név nem tartalmazhat / vagy \\ karaktert.'); return; }
     const duplicate = fmEntries.some(item => !item.deletedAt && item.parentId === fmCurrentFolderId && item.name.toLocaleLowerCase('hu') === entry.name.toLocaleLowerCase('hu'));
     if (duplicate) { showToast('Ilyen nevű elem már létezik ebben a mappában.'); return; }
     const fullEntry = { ...entry, id: fmNewId(), createdAt: new Date().toISOString() };
@@ -543,6 +579,7 @@ async function fmRenameEntry(id) {
     const name = prompt('Új név:', entry.name);
     if (!name || !name.trim()) return;
     const cleanName = name.trim();
+    if (!fmIsValidEntryName(cleanName)) { showToast('A név nem tartalmazhat / vagy \\ karaktert.'); return; }
     if (fmEntries.some(item => item.id !== id && item.parentId === entry.parentId && !item.deletedAt && item.name.toLowerCase() === cleanName.toLowerCase())) {
         showToast('Ilyen nevű elem már van ebben a mappában.');
         return;
@@ -679,7 +716,7 @@ async function openFileManager() {
     if (fmTrashMode) await fmToggleTrash(false);
 }
 
-async function openVirtualDrive() {
+async function openFileManagerRoot() {
     await fmEnsureInitialized();
     fmTrashMode = false;
     fmCurrentFolderId = null;

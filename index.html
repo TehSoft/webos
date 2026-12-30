@@ -4,10 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TehOS WE 1.3</title>
+    <link rel="icon" type="image/svg+xml" href="assets/tehos-icon.svg">
+    <title>TehOS WE 1.4</title>
     <meta name="theme-color" content="#100b10">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/apps/backup.css">
 </head>
 
 <body>
@@ -16,7 +18,7 @@
         <div class="lock-card">
             <div class="lock-avatar">🐶</div>
             <div class="lock-user">Felhasználó</div>
-            <div class="lock-sub">TehOS Web Edition 1.3 · Zárolva</div>
+            <div class="lock-sub">TehOS Web Edition 1.4 · Zárolva</div>
             <button type="button" class="lock-unlock-btn" onclick="unlockSystem()">Belépés</button>
         </div>
     </div>
@@ -61,20 +63,20 @@
             <div class="panel-header">
                 <div class="panel-title-group">
                     <h2 class="panel-title">💻 Sajátgép</h2>
-                    <span class="panel-badge">TehOS virtuális meghajtó</span>
+                    <span class="panel-badge">Virtuális fájlrendszer</span>
                 </div>
                 <button class="system-button" type="button" onclick="refreshMyComputerView()">↻ Frissítés</button>
             </div>
-            <p class="computer-intro">A Sajátgép a TehOS saját fájljait és felhasználói mappáit mutatja. A böngésző nem ad közvetlen hozzáférést a számítógép teljes lemezéhez.</p>
-            <section class="computer-drive-card">
-                <div class="computer-drive-icon">💽</div>
-                <div class="computer-drive-main">
-                    <div class="computer-drive-title">TehOS virtuális meghajtó (T:)</div>
-                    <div class="computer-drive-meta" id="computerDriveStats">Tárhelyadatok betöltése…</div>
-                    <div class="storage-bar computer-storage-bar" id="computerStorageBar" hidden><div class="storage-fill" id="computerStorageFill"></div></div>
-                    <small class="computer-drive-footnote" id="computerStorageNote">A fájlok a böngésző helyi tárhelyén tárolódnak.</small>
+            <p class="computer-intro">A TehOS fájlrendszer gyökérkönyvtára a / útvonal. A böngésző nem ad közvetlen hozzáférést a számítógép fizikai lemezeihez.</p>
+            <section class="computer-root-card">
+                <div class="computer-root-icon">📁</div>
+                <div class="computer-root-main">
+                    <div class="computer-root-title">TehOS gyökérkönyvtár (/)</div>
+                    <div class="computer-root-meta" id="computerRootStats">Tárhelyadatok betöltése…</div>
+                    <div class="storage-bar computer-root-storage-bar" id="computerRootStorageBar" hidden><div class="storage-fill" id="computerRootStorageFill"></div></div>
+                    <small class="computer-root-footnote" id="computerRootStorageNote">A fájlok a böngésző helyi tárhelyén tárolódnak.</small>
                 </div>
-                <button class="system-button primary" type="button" onclick="openVirtualDrive()">Meghajtó megnyitása</button>
+                <button class="system-button primary" type="button" onclick="openFileManagerRoot()">Gyökér megnyitása</button>
             </section>
             <h3 class="computer-section-title">Felhasználói mappák</h3>
             <div class="computer-folder-grid">
@@ -352,7 +354,7 @@
         <div class="panel-header">
             <div class="panel-title-group">
                 <h2 class="panel-title">⚙️ Beállítások</h2>
-                <span class="panel-badge">Settings 2.0 · v1.3</span>
+                <span class="panel-badge">Settings 2.0 · v1.4</span>
             </div>
         </div>
         <div class="settings-layout">
@@ -454,7 +456,7 @@
                 <option value="size">Rendezés: méret</option>
             </select>
         </div>
-        <div class="fm-breadcrumb" id="fmBreadcrumb">Ez a gép</div>
+        <div class="fm-breadcrumb" id="fmBreadcrumb">/</div>
         <div class="fm-layout">
             <div class="fm-file-list" id="fmFileList" aria-label="Fájlok és mappák">
                 <div class="fm-empty">A fájlok betöltése…</div>
@@ -530,6 +532,31 @@
         </div>
     </div>
 
+    <div class="content-panel system-app-panel backup-panel" id="panel-backup">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 class="panel-title">🛟 TehOS Backup Center</h2>
+                <span class="panel-badge">Mentés és visszaállítás</span>
+            </div>
+            <button class="system-button" type="button" onclick="refreshBackupInfo()">↻ Frissítés</button>
+        </div>
+        <p class="backup-intro">Készíts hordozható mentést a TehOS beállításairól, jegyzeteiről, értesítéseiről és a / gyökérkönyvtár teljes tartalmáról. A mentés egyetlen JSON-fájlba kerül.</p>
+        <div class="backup-stats">
+            <div class="backup-stat"><span>Virtuális fájlok</span><strong id="backupFileCount">Adatok lekérése…</strong></div>
+            <div class="backup-stat"><span>Mentés állapota</span><strong id="backupStatus">Készen áll</strong></div>
+        </div>
+        <div class="backup-actions">
+            <button class="system-button primary" id="backupExportButton" type="button" onclick="exportTehOSBackup()">⬇ Teljes mentés készítése</button>
+            <button class="system-button" type="button" onclick="document.getElementById('backupImportInput').click()">⬆ Mentés visszaállítása</button>
+            <input id="backupImportInput" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="backup-session-option">
+            <label><input id="sessionRestoreToggle" type="checkbox" onchange="setSessionRestoreEnabled(this.checked)"> <span><strong>Munkamenet visszaállítása indításkor</strong><small>A legutóbb megnyitott TehOS-ablakokat újra megnyitja. A külső weboldalakat és az ideiglenes rendszerpaneleket nem állítja vissza.</small></span></label>
+        </div>
+        <div class="backup-warning"><strong>Fontos:</strong> a visszaállítás lecseréli a jelenlegi TehOS-beállításokat, jegyzeteket és virtuális fájlokat a mentésben található adatokra. Visszaállítás előtt érdemes külön mentést készíteni.</div>
+        <p class="system-hint" id="backupDetails">A mentés helyben, a böngésző tárhelyéből készül. A fájl nem kerül feltöltésre szerverre.</p>
+    </div>
+
     <div class="fullscreen-start" id="fullscreenStart">
         <div class="fs-top-bar">
             <div class="fs-search-wrap">
@@ -554,6 +581,10 @@
                             <span class="fs-app-icon">📁</span><span class="fs-app-name">Fájlkezelő</span><span
                                 class="fs-app-sub">Virtuális tárhely</span>
                         </div>
+                        <div class="fs-app-card" data-search="backup mentés visszaállítás backup center"
+                            onclick="openBackupCenter(); closeStartMenu();"><span class="fs-app-icon">🛟</span><span class="fs-app-name">Backup Center</span><span class="fs-app-sub">Mentés és visszaállítás</span></div>
+                        <div class="fs-app-card" data-search="parancsközpont command palette gyorsindítás"
+                            onclick="toggleCommandPalette(); closeStartMenu();"><span class="fs-app-icon">⌘</span><span class="fs-app-name">Parancsközpont</span><span class="fs-app-sub">Gyorsműveletek · Ctrl+K</span></div>
                         <div class="fs-app-card" data-search="feladatkezelő task manager folyamatok alkalmazások"
                             onclick="openTaskManager(); closeStartMenu();"><span class="fs-app-icon">📊</span><span class="fs-app-name">Feladatkezelő</span><span class="fs-app-sub">Futó alkalmazások</span></div>
                         <div class="fs-app-card" data-search="notes pro jegyzet jegyzetek markdown"
@@ -567,7 +598,7 @@
                             <span class="fs-app-sub">Főképernyő</span>
                         </div>
 
-                        <div class="fs-app-card" data-search="sajátgép rendszer meghajtók"
+                        <div class="fs-app-card" data-search="sajátgép rendszer gyökérkönyvtár fájlrendszer"
                             onclick="openMyComputer(); closeStartMenu();">
                             <span class="fs-app-icon">💻</span>
                             <span class="fs-app-name">Sajátgép</span>
@@ -716,6 +747,16 @@
         </div>
     </div>
 
+    <section class="command-palette" id="commandPalette" aria-hidden="true" aria-label="TehOS parancsközpont">
+        <div class="command-backdrop" onclick="closeCommandPalette()"></div>
+        <div class="command-dialog" role="dialog" aria-modal="true" aria-labelledby="commandPaletteTitle">
+            <header><strong id="commandPaletteTitle">⌘ TehOS parancsközpont</strong><kbd>ESC</kbd></header>
+            <input id="commandPaletteInput" type="search" autocomplete="off" placeholder="Alkalmazás vagy művelet keresése…" aria-label="Parancs keresése">
+            <div id="commandPaletteResults" class="command-results" role="listbox" aria-label="Parancsok"></div>
+            <footer><span>↑ ↓ navigálás</span><span>Enter megnyitás</span><span>Ctrl + K bezárás</span></footer>
+        </div>
+    </section>
+
     <section class="quick-panel" id="quickPanel" aria-label="Gyorsbeállítások és értesítések" aria-hidden="true">
         <div class="quick-panel-header">
             <div><strong>Gyorsbeállítások</strong><small id="quickPanelDate"></small></div><button type="button"
@@ -798,6 +839,7 @@
     <script src="scripts/apps/system.js" defer></script>
     <script src="scripts/apps/file-manager.js" defer></script>
     <script src="scripts/apps/productivity.js" defer></script>
+    <script src="scripts/apps/backup.js" defer></script>
     <script src="scripts/pwa.js" defer></script>
 </body>
 

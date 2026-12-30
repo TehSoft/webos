@@ -232,6 +232,112 @@ function handleFsSearchEnter(e) {
     }
 }
 
+const TEHOS_COMMANDS = [
+    { label: 'Beállítások', detail: 'Rendszer és megjelenés', icon: '⚙️', run: () => activatePanel('settings') },
+    { label: 'Fájlkezelő', detail: 'Gyökérkönyvtár (/)', icon: '📁', run: () => openFileManager() },
+    { label: 'Backup Center', detail: 'Teljes mentés és visszaállítás', icon: '🛟', run: () => openBackupCenter() },
+    { label: 'Notes Pro', detail: 'Helyi jegyzetek', icon: '🗒️', run: () => openNotesPro() },
+    { label: 'Feladatkezelő', detail: 'Megnyitott TehOS-ablakok', icon: '📊', run: () => openTaskManager() },
+    { label: 'Error Logger', detail: 'JavaScript-hibanapló', icon: '🧾', run: () => openErrorLogger() },
+    { label: 'Számológép', detail: 'Gyors számítások', icon: '🧮', run: () => activatePanel('calculator') },
+    { label: 'Terminál', detail: 'TehOS parancssor', icon: '⌨️', run: () => openTerminal() },
+    { label: 'TehScript IDE', detail: 'Beépített programnyelv', icon: '⚡', run: () => openTehScript() },
+    { label: 'Neon Paint', detail: 'Rajzstúdió', icon: '🖌️', run: () => openPaintPanel() },
+    { label: 'Fókusz időzítő', detail: 'Pomodoro munkamenetek', icon: '⏱️', run: () => activatePanel('focus') },
+    { label: 'Zenelejátszó', detail: 'Helyi hangfájlok', icon: '🎵', run: () => activatePanel('music') },
+    { label: 'Neon Snake', detail: 'Beépített játék', icon: '🐍', run: () => openSnakePanel() },
+    { label: 'Sajátgép', detail: 'Fájlrendszer tárhelyadatai', icon: '💻', run: () => openMyComputer() },
+    { label: 'Értesítések és gyorsbeállítások', detail: 'Gyorspanel megnyitása', icon: '☷', run: () => toggleQuickPanel(true) },
+    { label: 'Teljes képernyő', detail: 'Teljes képernyős mód kapcsolása', icon: '⛶', run: () => toggleFullscreen() },
+    { label: 'Képernyő zárolása', detail: 'TehOS zárolása', icon: '🔒', run: () => lockSystem() }
+];
+let filteredTehOSCommands = [];
+let activeCommandIndex = 0;
+
+function renderCommandPalette() {
+    const input = document.getElementById('commandPaletteInput');
+    const results = document.getElementById('commandPaletteResults');
+    if (!input || !results) return;
+    const query = input.value.trim().toLocaleLowerCase('hu');
+    filteredTehOSCommands = TEHOS_COMMANDS.filter(command => `${command.label} ${command.detail}`.toLocaleLowerCase('hu').includes(query));
+    activeCommandIndex = Math.min(activeCommandIndex, Math.max(0, filteredTehOSCommands.length - 1));
+    results.replaceChildren();
+    if (!filteredTehOSCommands.length) {
+        const empty = document.createElement('div'); empty.className = 'command-empty'; empty.textContent = 'Nincs találat.'; results.appendChild(empty); return;
+    }
+    filteredTehOSCommands.forEach((command, index) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'command-result'; button.setAttribute('role', 'option');
+        button.setAttribute('aria-selected', String(index === activeCommandIndex));
+        const icon = document.createElement('span'); icon.className = 'command-result-icon'; icon.textContent = command.icon;
+        const copy = document.createElement('span'); copy.className = 'command-result-copy';
+        const title = document.createElement('strong'); title.textContent = command.label;
+        const detail = document.createElement('small'); detail.textContent = command.detail;
+        copy.append(title, detail); button.append(icon, copy);
+        button.addEventListener('mouseenter', () => { activeCommandIndex = index; updateCommandPaletteSelection(); });
+        button.addEventListener('click', () => executeTehOSCommand(index));
+        results.appendChild(button);
+    });
+}
+
+function updateCommandPaletteSelection() {
+    const results = document.getElementById('commandPaletteResults');
+    if (!results) return;
+    results.querySelectorAll('.command-result').forEach((button, index) => {
+        button.setAttribute('aria-selected', String(index === activeCommandIndex));
+    });
+    results.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+
+function executeTehOSCommand(index = activeCommandIndex) {
+    const command = filteredTehOSCommands[index];
+    if (!command) return;
+    closeCommandPalette();
+    try {
+        const result = command.run();
+        if (result && typeof result.catch === 'function') {
+            result.catch(error => { console.error('TehOS command error:', error); showToast('A parancs végrehajtása nem sikerült.'); });
+        }
+    } catch (error) {
+        console.error('TehOS command error:', error);
+        showToast('A parancs végrehajtása nem sikerült.');
+    }
+}
+
+function handleCommandPaletteKeydown(event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        activeCommandIndex = filteredTehOSCommands.length ? (activeCommandIndex + direction + filteredTehOSCommands.length) % filteredTehOSCommands.length : 0;
+        updateCommandPaletteSelection();
+    } else if (event.key === 'Enter') {
+        event.preventDefault(); executeTehOSCommand();
+    } else if (event.key === 'Escape') {
+        event.preventDefault(); closeCommandPalette();
+    }
+}
+
+function toggleCommandPalette(force) {
+    const palette = document.getElementById('commandPalette');
+    const input = document.getElementById('commandPaletteInput');
+    if (!palette) return;
+    const shouldOpen = typeof force === 'boolean' ? force : !palette.classList.contains('open');
+    palette.classList.toggle('open', shouldOpen);
+    palette.setAttribute('aria-hidden', String(!shouldOpen));
+    if (shouldOpen) {
+        closeStartMenu();
+        if (typeof toggleQuickPanel === 'function') toggleQuickPanel(false);
+        input.value = ''; activeCommandIndex = 0; renderCommandPalette();
+        window.setTimeout(() => input.focus(), 20);
+    }
+}
+
+function closeCommandPalette() {
+    const palette = document.getElementById('commandPalette');
+    if (!palette) return;
+    palette.classList.remove('open'); palette.setAttribute('aria-hidden', 'true');
+}
+
 let activePanelName = null;
 let windowOpenOrder = [];
 
@@ -256,6 +362,7 @@ function rememberMaximizedState(name, maximized) {
 }
 
 const panelDetails = {
+    backup: { icon: '🛟', title: 'Backup Center' },
     myComputer: { icon: '💻', title: 'Sajátgép' },
     notepad: { icon: '📝', title: 'Jegyzettömb' },
     snake: { icon: '🐍', title: 'Neon Snake' },
@@ -274,6 +381,111 @@ const panelDetails = {
     webdashers: { icon: '🕹️', title: 'Web Dashers' }
 };
 
+const SESSION_RESTORE_ENABLED_KEY = 'tehos_session_restore_enabled_v1';
+const WORKSPACE_SESSION_KEY = 'tehos_workspace_session_v1';
+const SESSION_RESTORE_EXCLUDED = new Set(['backup', 'taskmanager', 'logger', 'embed', 'webdashers']);
+let workspaceSessionTimer = null;
+let isRestoringWorkspace = false;
+
+function isSessionRestoreEnabled() {
+    return safeStorageGet(SESSION_RESTORE_ENABLED_KEY, 'false') === 'true';
+}
+
+function setSessionRestoreEnabled(enabled) {
+    const active = Boolean(enabled);
+    safeStorageSet(SESSION_RESTORE_ENABLED_KEY, active ? 'true' : 'false');
+    if (active) persistWorkspaceSession();
+    showToast(active ? 'A munkamenet visszaállítása bekapcsolva.' : 'A munkamenet visszaállítása kikapcsolva.');
+}
+
+function saveWorkspaceSessionNow() {
+    if (isRestoringWorkspace || !isSessionRestoreEnabled()) return;
+    if (workspaceSessionTimer) clearTimeout(workspaceSessionTimer);
+    workspaceSessionTimer = null;
+    const stage = document.getElementById('mainStage');
+    const stageRect = stage?.getBoundingClientRect();
+    const windows = getOpenPanels().filter(panel => {
+        const name = panel.id.replace(/^panel-/, '');
+        return panelDetails[name] && !SESSION_RESTORE_EXCLUDED.has(name);
+    }).map(panel => {
+        const name = panel.id.replace(/^panel-/, '');
+        const rect = panel.getBoundingClientRect();
+        return {
+            name,
+            minimized: panel.classList.contains('minimized'),
+            maximized: panel.classList.contains('maximized'),
+            bounds: panel.classList.contains('maximized') || panel.classList.contains('snapped') ? null : {
+                left: Math.round(rect.left - (stageRect?.left || 0)),
+                top: Math.round(rect.top - (stageRect?.top || 0)),
+                width: Math.round(rect.width),
+                height: Math.round(rect.height)
+            }
+        };
+    });
+    safeStorageSet(WORKSPACE_SESSION_KEY, JSON.stringify({ savedAt: new Date().toISOString(), active: activePanelName, windows }));
+}
+
+function persistWorkspaceSession() {
+    if (isRestoringWorkspace || !isSessionRestoreEnabled()) return;
+    if (workspaceSessionTimer) clearTimeout(workspaceSessionTimer);
+    workspaceSessionTimer = window.setTimeout(saveWorkspaceSessionNow, 90);
+}
+
+async function restoreWorkspaceSession() {
+    if (!isSessionRestoreEnabled()) return;
+    let saved;
+    try { saved = JSON.parse(safeStorageGet(WORKSPACE_SESSION_KEY, 'null')); }
+    catch (error) { return; }
+    if (!saved || !Array.isArray(saved.windows)) return;
+    const windows = saved.windows.filter(item => item && typeof item.name === 'string' && panelDetails[item.name] &&
+        !SESSION_RESTORE_EXCLUDED.has(item.name) && panelElement(item.name));
+    if (!windows.length) return;
+
+    isRestoringWorkspace = true;
+    try {
+        if (windows.some(item => item.name === 'files' || item.name === 'myComputer') && typeof fmEnsureInitialized === 'function') {
+            await fmEnsureInitialized();
+        }
+        for (const item of windows) {
+            if (item.name === 'files' && typeof openFileManager === 'function') await openFileManager();
+            else if (item.name === 'myComputer' && typeof openMyComputer === 'function') await openMyComputer();
+            else activatePanel(item.name);
+
+            const panel = panelElement(item.name);
+            if (!panel) continue;
+            if (item.maximized) {
+                clearPanelGeometry(panel);
+                panel.classList.add('maximized');
+                rememberMaximizedState(item.name, true);
+            } else {
+                panel.classList.remove('maximized', 'snapped');
+                rememberMaximizedState(item.name, false);
+                const bounds = item.bounds;
+                if (bounds && [bounds.left, bounds.top, bounds.width, bounds.height].every(Number.isFinite)) {
+                    const maxWidth = Math.max(320, window.innerWidth - 64);
+                    const maxHeight = Math.max(220, window.innerHeight - 24);
+                    panel.style.transform = 'none';
+                    panel.style.left = `${Math.max(0, Math.min(bounds.left, window.innerWidth - 64))}px`;
+                    panel.style.top = `${Math.max(0, Math.min(bounds.top, window.innerHeight - 48))}px`;
+                    panel.style.width = `${Math.max(320, Math.min(bounds.width, maxWidth))}px`;
+                    panel.style.height = `${Math.max(220, Math.min(bounds.height, maxHeight))}px`;
+                }
+            }
+            panel.classList.toggle('minimized', Boolean(item.minimized));
+        }
+        const preferred = windows.find(item => item.name === saved.active && !item.minimized);
+        const lastVisible = windows.slice().reverse().find(item => !item.minimized);
+        const target = preferred || lastVisible;
+        if (target) focusPanel(target.name);
+        else updateDesktopState();
+    } catch (error) {
+        console.warn('TehOS session restore failed:', error);
+        showToast('Az előző munkamenet nem állítható vissza teljesen.');
+    } finally {
+        isRestoringWorkspace = false;
+        persistWorkspaceSession();
+    }
+}
 
 function panelElement(name) {
     return document.getElementById('panel-' + name);
@@ -337,6 +549,7 @@ function focusPanel(name) {
     windowOpenOrder = windowOpenOrder.filter(item => item !== name);
     windowOpenOrder.push(name);
     updateDesktopState();
+    persistWorkspaceSession();
 }
 
 function activatePanel(name) {
@@ -455,6 +668,7 @@ function minimizePanel() {
     panel.classList.add('minimized');
     panel.classList.remove('focused');
     activateNextWindow(name);
+    persistWorkspaceSession();
 }
 
 function setMaximizeButtonState(isMaximized) {
@@ -482,6 +696,7 @@ function toggleMaximize() {
     panel.classList.toggle('maximized', !wasMaximized);
     rememberMaximizedState(activePanelName, !wasMaximized);
     setMaximizeButtonState(!wasMaximized);
+    persistWorkspaceSession();
 }
 
 function snapActivePanel(side) {
@@ -526,6 +741,7 @@ function closePanel(name) {
     if (activePanelName === name) activePanelName = null;
     activateNextWindow(name);
     refreshTaskbar();
+    persistWorkspaceSession();
 }
 
 function closeActivePanel() {
@@ -540,6 +756,7 @@ function clearPanels() {
     windowOpenOrder = [];
     activePanelName = null;
     updateDesktopState();
+    persistWorkspaceSession();
 }
 
 function toggleFullscreen() {
@@ -639,7 +856,7 @@ document.querySelectorAll('.content-panel .panel-header').forEach(header => {
         panel.style.top = top + 'px';
         panel.style.transform = 'none';
     });
-    const stopDrag = () => { dragState = null; };
+    const stopDrag = () => { dragState = null; persistWorkspaceSession(); };
     header.addEventListener('pointerup', stopDrag);
     header.addEventListener('pointercancel', stopDrag);
     header.addEventListener('dblclick', event => {
@@ -653,7 +870,13 @@ document.querySelectorAll('.content-panel .panel-header').forEach(header => {
 });
 
 document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        toggleCommandPalette();
+        return;
+    }
     if (e.key === 'Escape') {
+        if (document.getElementById('commandPalette')?.classList.contains('open')) closeCommandPalette();
         closeStartMenu();
         if (document.getElementById('quickPanel')?.classList.contains('open')) toggleQuickPanel(false);
     }
@@ -715,3 +938,15 @@ document.addEventListener('keydown', (e) => {
 });
 
 initDesktopIcons();
+
+const commandPaletteInput = document.getElementById('commandPaletteInput');
+if (commandPaletteInput) {
+    commandPaletteInput.addEventListener('input', () => { activeCommandIndex = 0; renderCommandPalette(); });
+    commandPaletteInput.addEventListener('keydown', handleCommandPaletteKeydown);
+}
+
+window.addEventListener('resize', persistWorkspaceSession);
+window.addEventListener('pagehide', saveWorkspaceSessionNow);
+document.addEventListener('DOMContentLoaded', () => {
+    window.setTimeout(() => { restoreWorkspaceSession(); }, 120);
+}, { once: true });

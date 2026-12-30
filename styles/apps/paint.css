@@ -14,8 +14,8 @@
     gap: 12px;
     padding: 10px 14px;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-soft);
 }
 
 .paint-colors {
@@ -29,7 +29,7 @@
     height: 28px;
     border-radius: 50%;
     border: 2px solid transparent;
-    color: #FFFFFF;
+    color: var(--text-primary);
     font-size: 12px;
     display: grid;
     place-items: center;
@@ -39,8 +39,8 @@
 
 .paint-swatch.active {
     transform: scale(1.15);
-    border-color: #FFFFFF;
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+    border-color: var(--text-primary);
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), .35);
 }
 
 .paint-size-wrap {
@@ -48,11 +48,11 @@
     align-items: center;
     gap: 10px;
     font-size: 12px;
-    color: #A7A7B4;
+    color: var(--text-secondary);
 }
 
 .paint-size-wrap input {
-    accent-color: #FF365F;
+    accent-color: var(--accent);
     cursor: pointer;
 }
 
@@ -60,9 +60,9 @@
     flex: 1;
     min-height: 280px;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--border-strong);
     overflow: hidden;
-    background: #09090D;
+    background: var(--surface-input);
 }
 
 .paint-canvas {
@@ -79,4 +79,4 @@
 .paint-swatch-cyan { background: #00E5FF; }
 .paint-swatch-yellow { background: #FFEA00; }
 .paint-swatch-violet { background: #D500F9; }
-.paint-swatch-eraser { background: #09090D; border-color: rgba(255,255,255,.4); }
+.paint-swatch-eraser { background: var(--surface-input); border-color: var(--border-strong); }

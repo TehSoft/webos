@@ -1,0 +1,22 @@
+# Version control metadata and editor files
+.git/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Dependencies and generated output (the runtime has no build step)
+node_modules/
+dist/
+build/
+coverage/
+
+# Local test and debug artifacts
+*.log
+*.tmp
+*.bak
+__pycache__/
+*.py[cod]

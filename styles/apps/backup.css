@@ -1,0 +1,40 @@
+/* TehOS WE 1.4 – Backup Center and Command Palette. */
+.backup-panel { width: min(680px, calc(100vw - 72px)); max-height: min(650px, calc(100vh - 28px)); }
+.backup-intro { color: var(--text-secondary, #b9b9c5); font-size: 12px; line-height: 1.6; margin: 0 0 14px; }
+.backup-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.backup-stat { min-width: 0; padding: 13px 15px; border: 1px solid var(--border-subtle, rgba(255,255,255,.1)); border-radius: 12px; background: var(--surface-soft); }
+.backup-stat span, .backup-stat strong { display: block; }
+.backup-stat span { color: var(--text-secondary, #a5a5b0); font-size: 10px; margin-bottom: 6px; }
+.backup-stat strong { color: var(--text-primary, #f3f3f7); font-size: 14px; overflow-wrap: anywhere; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.backup-session-option { padding: 13px 14px; border: 1px solid var(--border-subtle, rgba(255,255,255,.1)); border-radius: 12px; background: var(--surface-soft); }
+.backup-session-option label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.backup-session-option input { margin-top: 3px; accent-color: var(--accent); }
+.backup-session-option strong, .backup-session-option small { display: block; }
+.backup-session-option strong { color: var(--text-primary, #f3f3f7); font-size: 12px; }
+.backup-session-option small { color: var(--text-secondary, #a5a5b0); font-size: 10px; line-height: 1.5; margin-top: 5px; }
+.backup-warning { margin-top: 13px; padding: 11px 13px; border-left: 3px solid var(--accent, #ff1744); border-radius: 8px; background: rgba(var(--accent-rgb, 255,23,68), .08); color: var(--text-secondary, #c2c2cc); font-size: 10px; line-height: 1.55; }
+.backup-warning strong { color: var(--text-primary, #f3f3f7); }
+.backup-panel > .system-hint { margin-top: 11px; }
+.command-palette { position: fixed; inset: 0; z-index: 1200; display: none; align-items: flex-start; justify-content: center; padding: min(15vh, 110px) 18px 24px; }
+.command-palette.open { display: flex; }
+.command-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.62); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.command-dialog { position: relative; z-index: 1; width: min(590px, 100%); max-height: min(560px, 76vh); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface-panel); box-shadow: 0 24px 90px rgba(0,0,0,.58), 0 0 36px rgba(var(--accent-rgb),.12); }
+.command-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; color: var(--text-primary, #f3f3f7); font-size: 12px; }
+.command-dialog kbd { padding: 3px 7px; border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text-secondary, #aaa); font: inherit; font-size: 10px; line-height: 1.3; }
+.command-dialog > input { margin: 0 13px 10px; padding: 12px 13px; border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 10px; outline: none; color: var(--text-primary, #f3f3f7); background: var(--surface-input); font: inherit; font-size: 13px; user-select: text; }
+.command-results { overflow: auto; padding: 0 8px 8px; }
+.command-result { width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 11px; border: 1px solid transparent; border-radius: 9px; color: var(--text-primary, #f3f3f7); background: transparent; text-align: left; cursor: pointer; }
+.command-result:hover, .command-result[aria-selected="true"] { border-color: rgba(var(--accent-rgb),.3); background: rgba(var(--accent-rgb),.12); }
+.command-result-icon { width: 25px; flex: 0 0 25px; text-align: center; font-size: 17px; }
+.command-result-copy { min-width: 0; flex: 1; }
+.command-result-copy strong, .command-result-copy small { display: block; }
+.command-result-copy strong { font-size: 11px; font-weight: 600; }
+.command-result-copy small { margin-top: 3px; color: var(--text-secondary, #9999a5); font-size: 9px; }
+.command-result kbd { flex: 0 0 auto; }
+.command-empty { padding: 22px 12px; color: var(--text-secondary, #9999a5); font-size: 11px; text-align: center; }
+.command-dialog > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary, #9999a5); font-size: 9px; }
+@media (max-width: 560px) { .backup-panel { width: calc(100vw - 58px); } .backup-stats { grid-template-columns: 1fr; } .backup-actions { flex-direction: column; } .backup-actions .system-button { width: 100%; } .command-palette { padding-top: 8vh; } .command-dialog > footer { justify-content: center; } }
+
+.command-dialog > input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.command-dialog > input::placeholder { color: var(--text-muted); opacity: 1; }

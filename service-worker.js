@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tehos-we-shell-v1-3-iframe-screensaver-fix';
+const CACHE_NAME = 'tehos-we-shell-v1-4-theme-audit-r2';
 const APP_SHELL = [
     './',
     './index.html',
@@ -15,6 +15,7 @@ const APP_SHELL = [
     './styles/apps/terminal.css',
     './styles/apps/system.css',
     './styles/apps/productivity.css',
+    './styles/apps/backup.css',
     './scripts/expression.js',
     './scripts/core.js',
     './scripts/screensaver.js',
@@ -28,6 +29,7 @@ const APP_SHELL = [
     './scripts/apps/system.js',
     './scripts/apps/file-manager.js',
     './scripts/apps/productivity.js',
+    './scripts/apps/backup.js',
     './scripts/pwa.js'
 ];
 

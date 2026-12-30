@@ -1,4 +1,4 @@
-/* TehScript IDE */
+/* TehScript IDE — all editor and console surfaces follow the active TehOS theme. */
 .tehscript-layout {
     flex: 1;
     min-height: 360px;
@@ -13,27 +13,34 @@
     min-height: 320px;
     padding: 16px;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(8, 8, 13, 0.9);
-    color: #F4F4F8;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-input);
+    color: var(--text-primary);
+    caret-color: var(--accent-bright);
     font-family: 'Fira Code', 'Consolas', monospace;
     font-size: 13px;
     line-height: 1.6;
     resize: none;
     outline: none;
+    color-scheme: dark;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 
+.tehscript-editor::placeholder { color: var(--text-muted); opacity: 1; }
+.tehscript-editor::selection { color: var(--text-primary); background: var(--accent-soft); }
 .tehscript-editor:focus {
-    border-color: rgba(255, 69, 107, 0.55);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft), 0 0 18px rgba(var(--accent-rgb), .12);
 }
 
 .tehscript-console-wrap {
     display: flex;
     flex-direction: column;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(5, 5, 8, 0.85);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-raised);
     overflow: hidden;
+    color: var(--text-primary);
 }
 
 .tehscript-console-header {
@@ -41,10 +48,10 @@
     justify-content: space-between;
     align-items: center;
     padding: 10px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-subtle);
     font-size: 11px;
     font-weight: 700;
-    color: #A7A7B4;
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.8px;
 }
@@ -56,6 +63,7 @@
     font-size: 11px;
     cursor: pointer;
 }
+.tehscript-clear-btn:hover { color: var(--accent); }
 
 .tehscript-console {
     flex: 1;
@@ -63,24 +71,16 @@
     font-family: 'Courier New', monospace;
     font-size: 12px;
     line-height: 1.5;
-    color: #E4E4EC;
+    color: var(--text-primary);
     overflow-y: auto;
     white-space: pre-wrap;
 }
 
-.tehscript-err {
-    color: var(--accent-bright);
-    font-weight: 600;
-}
-
-.tehscript-ok {
-    color: #69F0AE;
-}
+.tehscript-err { color: var(--danger, #ff7188); font-weight: 600; }
+.tehscript-ok { color: var(--success, #69f0ae); }
 
 @media (max-width: 760px) {
-    .tehscript-layout {
-        grid-template-columns: 1fr;
-    }
+    .tehscript-layout { grid-template-columns: 1fr; }
 }
 
 .tehscript-input-line {
@@ -90,26 +90,21 @@
     margin-top: 6px;
     padding: 6px 8px;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 69, 107, 0.45);
+    background: var(--surface-soft);
+    border: 1px solid rgba(var(--accent-rgb), .45);
 }
 
-.tehscript-input-prefix {
-    color: var(--accent-bright);
-    font-weight: bold;
-    user-select: none;
-}
-
+.tehscript-input-prefix { color: var(--accent-bright); font-weight: bold; user-select: none; }
 .tehscript-input-field {
     flex: 1;
+    min-width: 0;
     background: transparent;
     border: none;
     outline: none;
-    color: #FFFFFF;
+    color: var(--text-primary);
+    caret-color: var(--accent-bright);
     font-family: 'Courier New', monospace;
     font-size: 12px;
 }
-
-.tehscript-input-field::placeholder {
-    color: rgba(255, 255, 255, 0.45);
-}
+.tehscript-input-field::placeholder { color: var(--text-muted); opacity: 1; }
+.tehscript-input-field:focus-visible { box-shadow: 0 1px 0 var(--accent); }

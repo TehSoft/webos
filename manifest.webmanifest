@@ -1,7 +1,7 @@
 {
   "name": "TehOS Web Edition",
   "short_name": "TehOS WE",
-  "description": "TehOS Web Edition 1.3 – egységes témakezelés, virtuális asztalmappa és fejlesztett Sajátgép.",
+  "description": "TehOS Web Edition 1.4 – / gyökérkönyvtár, mentés, munkamenet-visszaállítás és parancsközpont.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
