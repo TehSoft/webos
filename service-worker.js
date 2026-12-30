@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tehos-we-shell-v1-4-theme-audit-r2';
+const CACHE_NAME = 'tehos-we-shell-v1-4-matrix-screensaver-fix';
 const APP_SHELL = [
     './',
     './index.html',

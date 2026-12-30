@@ -1,14 +1,17 @@
 .matrix-screensaver {
+    display: block;
     position: fixed;
     inset: 0;
     width: 100vw;
     height: 100vh;
     z-index: 9999;
-    background: #050507;
+    background: var(--surface-base, #050507);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.45s ease;
     cursor: pointer;
+    touch-action: none;
+    will-change: opacity;
 }
 
 .matrix-screensaver.active {
